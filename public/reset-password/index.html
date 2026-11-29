@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Reset your password · CruisaPalooza</title>
+  <link rel="icon" type="image/png" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0d2a4a; min-height: 100vh; display: flex;
+      align-items: center; justify-content: center; padding: 24px;
+    }
+    .card {
+      background: #fff; border-radius: 20px; padding: 36px 28px;
+      max-width: 420px; width: 100%; text-align: center;
+    }
+    .logo { width: 200px; max-width: 70%; margin: 0 auto 24px; display: block; }
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 12px; color: #1C2660; }
+    p { font-size: 16px; line-height: 1.55; color: #444B6E; margin-bottom: 20px; }
+    label { display: block; text-align: left; font-size: 14px; color: #444B6E; margin: 0 0 6px 2px; }
+    input {
+      width: 100%; padding: 14px; border: 1.5px solid #D1D5DB; border-radius: 12px;
+      font-size: 16px; margin-bottom: 14px;
+    }
+    input:focus { outline: none; border-color: #5a7bb5; }
+    .btn {
+      display: block; width: 100%; padding: 16px; border: none; border-radius: 12px;
+      font-size: 16px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer;
+      background: #5a7bb5; color: #fff; margin-top: 6px;
+    }
+    .btn:disabled { opacity: 0.6; cursor: default; }
+    .error { color: #D32F2F; font-size: 14px; min-height: 20px; margin-bottom: 8px; text-align: left; }
+    .icon { font-size: 52px; margin-bottom: 8px; }
+    .muted { font-size: 13px; color: #8E8E93; margin: 16px 0 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img class="logo" src="/logomast_sm.png" alt="CruisaPalooza">
+
+    <div id="checking"><p>Checking your link…</p></div>
+
+    <form id="form" class="hidden" autocomplete="on">
+      <h1>Choose a new password</h1>
+      <p id="forEmail"></p>
+      <input type="email" id="username" autocomplete="username" class="hidden" readonly>
+      <label for="pw1">New password</label>
+      <input type="password" id="pw1" autocomplete="new-password" minlength="8" required>
+      <label for="pw2">Confirm new password</label>
+      <input type="password" id="pw2" autocomplete="new-password" minlength="8" required>
+      <div id="error" class="error"></div>
+      <button id="save" class="btn" type="submit">SAVE PASSWORD</button>
+    </form>
+
+    <div id="done" class="hidden">
+      <div class="icon">✅</div>
+      <h1>Password changed</h1>
+      <p>Open the CruisaPalooza app and sign in with your new password.</p>
+    </div>
+
+    <div id="failed" class="hidden">
+      <div class="icon">⚠️</div>
+      <h1>This link didn't work</h1>
+      <p id="failedText">It may have expired or already been used. In the CruisaPalooza app, tap <strong>Forgot Password?</strong> to get a new link.</p>
+    </div>
+
+    <p class="muted">Questions? <a href="mailto:support@cruisapalooza.com">support@cruisapalooza.com</a></p>
+  </div>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var code = params.get('oobCode');
+      var key = params.get('apiKey');
+      var endpoint = 'https://identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=' + encodeURIComponent(key || '');
+      var show = function (id) {
+        ['checking', 'form', 'done', 'failed'].forEach(function (s) {
+          document.getElementById(s).classList.toggle('hidden', s !== id);
+        });
+      };
+      var call = function (body) {
+        return fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); });
+      };
+      if (!code || !key) { show('failed'); return; }
+
+      // Checking the code without a new password doesn't use it up.
+      call({ oobCode: code }).then(function (res) {
+        if (!res.ok) { show('failed'); return; }
+        var email = res.body.email || '';
+        document.getElementById('forEmail').textContent = email ? 'For ' + email : '';
+        document.getElementById('username').value = email;
+        show('form');
+      }).catch(function () {
+        document.getElementById('failedText').textContent =
+          'We couldn’t reach the server. Check your connection and tap the link in the email again.';
+        show('failed');
+      });
+
+      document.getElementById('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var pw1 = document.getElementById('pw1').value;
+        var pw2 = document.getElementById('pw2').value;
+        var err = document.getElementById('error');
+        if (pw1.length < 8) { err.textContent = 'Use at least 8 characters.'; return; }
+        if (pw1 !== pw2) { err.textContent = 'The passwords don’t match.'; return; }
+        err.textContent = '';
+        var btn = document.getElementById('save');
+        btn.disabled = true; btn.textContent = 'SAVING…';
+        call({ oobCode: code, newPassword: pw1 }).then(function (res) {
+          if (res.ok) { show('done'); return; }
+          var msg = (res.body.error && res.body.error.message) || '';
+          if (msg.indexOf('WEAK_PASSWORD') === 0) {
+            err.textContent = 'Please choose a stronger password.';
+            btn.disabled = false; btn.textContent = 'SAVE PASSWORD';
+            return;
+          }
+          show('failed');
+        }).catch(function () {
+          err.textContent = 'We couldn’t reach the server. Please try again.';
+          btn.disabled = false; btn.textContent = 'SAVE PASSWORD';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

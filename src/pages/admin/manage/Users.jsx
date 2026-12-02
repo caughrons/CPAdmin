@@ -729,10 +729,16 @@ function Users() {
       field: "lastSignInTime",
       headerName: "Last Sign In",
       width: 130,
+      type: "date",
+      // Firebase Admin returns these as RFC-2822 strings (e.g. "Tue, 21 Oct
+      // 2025 07:28:00 GMT"), not ISO — sorting the raw string sorts by
+      // weekday abbreviation first, not chronologically. Convert to a Date
+      // so the grid's date comparator (and type: "date") sort correctly.
+      valueGetter: (value) => (value ? new Date(value) : null),
       renderCell: (params) => (
         <Box display="flex" alignItems="center" height="100%">
           <Typography variant="body2" color="text.secondary">
-            {relativeTime(params.value)}
+            {params.row.lastSignInTime ? relativeTime(params.row.lastSignInTime) : "—"}
           </Typography>
         </Box>
       ),
@@ -741,10 +747,12 @@ function Users() {
       field: "creationTime",
       headerName: "Joined",
       width: 110,
+      type: "date",
+      valueGetter: (value) => (value ? new Date(value) : null),
       renderCell: (params) => (
         <Box display="flex" alignItems="center" height="100%">
           <Typography variant="body2" color="text.secondary">
-            {params.value ? new Date(params.value).toLocaleDateString() : "—"}
+            {params.row.creationTime ? new Date(params.row.creationTime).toLocaleDateString() : "—"}
           </Typography>
         </Box>
       ),
@@ -841,6 +849,9 @@ function Users() {
           onRowClick={handleRowClick}
           rowHeight={48}
           disableRowSelectionOnClick={false}
+          initialState={{
+            sorting: { sortModel: [{ field: "creationTime", sort: "desc" }] },
+          }}
           sx={{
             border: "1px solid",
             borderColor: "divider",

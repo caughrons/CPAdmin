@@ -12,12 +12,14 @@ import {
   Button,
   Chip,
   CircularProgress,
+  Paper,
   Stack,
   TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
-import { Play, Square } from "lucide-react";
+import { keyframes } from "@mui/system";
+import { Play, Power, Square } from "lucide-react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { fetchRegionAisStats } from "@/services/aisStats";
@@ -42,29 +44,59 @@ const ACTIVATION_GRACE_MS = 60000; // "activating" window before "no vessels" is
 const STATUS_FAST_MS = 5000; // server status poll while starting/stopping/populating
 const STATUS_SLOW_MS = 30000; // server status poll while off or live
 
-// Server phase → chip shown next to the Start/Stop button.
-const PHASE_CHIP = {
-  off: { label: "Server off", color: "default", spin: false },
-  running_while_off: {
-    label: "Server running with feed off (billing)",
-    color: "warning",
-    spin: false,
-  },
-  stopping: { label: "Shutting down server…", color: "default", spin: true },
-  server_off_while_on: {
-    label: "Feed is on but the server is off",
-    color: "warning",
-    spin: false,
-  },
-  starting: { label: "Starting server…", color: "info", spin: true },
+// Selected automatically when the page opens with the server up, and each
+// time the feed finishes starting, so the map shows boats straight away.
+const DEFAULT_REGION_ID = "us_east_florida_atl";
+
+const VESSEL_COLORS = { ais: "#2196f3", gps: "#4caf50", merged: "#e040fb" };
+
+// Startup progress, in order. `step` = index of the step in progress (all
+// before it are done); STEPS.length = everything done.
+const STEPS = ["Server", "AIS stream", "Vessel data", "Live"];
+
+// Server phase → how the status panel shows it. tone drives the dot colour.
+const PHASES = {
+  off: { label: "Off", tone: "idle", step: -1, busy: false },
+  starting: { label: "Starting server", tone: "info", step: 0, busy: true },
   connecting: {
-    label: "Server up, connecting to AIS stream…",
-    color: "info",
-    spin: true,
+    label: "Connecting to AIS stream",
+    tone: "info",
+    step: 1,
+    busy: true,
   },
-  populating: { label: "Populating AIS data…", color: "primary", spin: true },
-  live: { label: "Live", color: "success", spin: false },
+  populating: {
+    label: "Collecting vessels",
+    tone: "info",
+    step: 2,
+    busy: true,
+  },
+  live: { label: "Live", tone: "success", step: STEPS.length, busy: false },
+  reconnecting: {
+    label: "Live",
+    tone: "success",
+    step: STEPS.length,
+    busy: false,
+  },
+  stopping: { label: "Shutting down", tone: "idle", step: -1, busy: true },
+  running_while_off: {
+    label: "Server still running",
+    tone: "warning",
+    step: -1,
+    busy: false,
+  },
+  server_off_while_on: {
+    label: "Server is off",
+    tone: "warning",
+    step: -1,
+    busy: false,
+  },
 };
+
+const pulse = keyframes`
+  0% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.45); }
+  70% { box-shadow: 0 0 0 7px rgba(33, 150, 243, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0); }
+`;
 
 const SRC_BOXES = "coverage-boxes";
 const SRC_VESSELS = "vessels";
@@ -267,63 +299,202 @@ function RegionMap({ vessels, selectedBox, onSelectBox }) {
   );
 }
 
-// ── Compact inline stats ─────────────────────────────────────────────────────
+// ── Status panel ─────────────────────────────────────────────────────────────
 
-function InlineStats({ stats, loading }) {
-  const dot = (color) => (
+const TONE_COLOR = {
+  idle: "grey.400",
+  info: "info.main",
+  success: "success.main",
+  warning: "warning.main",
+  error: "error.main",
+};
+
+function formatUptime(sec) {
+  if (sec == null) return null;
+  if (sec < 90) return `${Math.round(sec)}s`;
+  if (sec < 5400) return `${Math.round(sec / 60)}m`;
+  return `${Math.round(sec / 3600)}h`;
+}
+
+/** One-line explanation under the status label. Always present. */
+function statusDetail(phase, health, statusError) {
+  if (statusError) return "Couldn't read the server status. Retrying…";
+  const n = health?.vessels;
+  switch (phase) {
+    case null:
+    case undefined:
+      return "Checking the AIS server…";
+    case "off":
+      return "Feed and server are off. Nothing is billed.";
+    case "starting":
+      return "Powering up the server. This takes about a minute.";
+    case "connecting":
+      return "Server is up. Opening the AISStream connection…";
+    case "populating":
+      return `${(
+        n ?? 0
+      ).toLocaleString()} vessels so far. Filling in over the next minute or two.`;
+    case "live": {
+      const up = formatUptime(health?.uptimeSec);
+      return `${(n ?? 0).toLocaleString()} vessels tracked across ${
+        health?.activeRegions ?? 0
+      } coverage areas${up ? ` · up ${up}` : ""}`;
+    }
+    case "reconnecting":
+      return `${(
+        n ?? 0
+      ).toLocaleString()} vessels tracked · updating coverage areas…`;
+    case "stopping":
+      return "Turning the server off. Billing stops once it's down.";
+    case "running_while_off":
+      return "The feed is off but its server is still running and billing. Shut it down.";
+    case "server_off_while_on":
+      return "The feed is on but its server is powered down. Start it to resume.";
+    default:
+      return "";
+  }
+}
+
+function StatusDot({ tone, busy }) {
+  return (
     <Box
       component="span"
       sx={{
-        width: 8,
-        height: 8,
+        width: 10,
+        height: 10,
         borderRadius: "50%",
-        bgcolor: color,
-        display: "inline-block",
-        mr: 0.5,
+        bgcolor: TONE_COLOR[tone] ?? TONE_COLOR.idle,
+        flexShrink: 0,
+        animation: busy ? `${pulse} 1.6s ease-out infinite` : "none",
       }}
     />
   );
-  if (loading && !stats) {
-    return (
-      <Typography variant="body2" color="text.secondary">
-        Loading…
+}
+
+function StepTrack({ step, tone }) {
+  return (
+    <Stack direction="row" spacing={0.75} sx={{ width: "100%" }}>
+      {STEPS.map((name, i) => {
+        const done = i < step;
+        const active = i === step;
+        return (
+          <Box key={name} sx={{ flex: 1, minWidth: 0 }}>
+            <Box
+              sx={{
+                height: 4,
+                borderRadius: 2,
+                bgcolor: done
+                  ? tone === "success"
+                    ? "success.main"
+                    : "info.main"
+                  : active
+                  ? "info.light"
+                  : "action.hover",
+                transition: "background-color 300ms",
+              }}
+            />
+            <Typography
+              variant="caption"
+              noWrap
+              sx={{
+                display: "block",
+                mt: 0.5,
+                color: done || active ? "text.primary" : "text.disabled",
+                fontWeight: active ? 600 : 400,
+              }}
+            >
+              {name}
+            </Typography>
+          </Box>
+        );
+      })}
+    </Stack>
+  );
+}
+
+function StatTile({ label, value, color, emphasize }) {
+  return (
+    <Box sx={{ minWidth: 76 }}>
+      <Stack direction="row" spacing={0.75} alignItems="center">
+        {color && (
+          <Box
+            component="span"
+            sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color }}
+          />
+        )}
+        <Typography variant="caption" color="text.secondary" noWrap>
+          {label}
+        </Typography>
+      </Stack>
+      <Typography
+        variant={emphasize ? "h6" : "subtitle1"}
+        sx={{
+          fontWeight: emphasize ? 700 : 600,
+          lineHeight: 1.3,
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {value}
       </Typography>
-    );
-  }
-  if (!stats) return null;
-  const ago = stats.lastAisUpdate
+    </Box>
+  );
+}
+
+/** Region numbers. Fixed layout: shows "—" until data arrives. */
+function RegionStats({ stats }) {
+  const fmt = (n) => (stats ? n.toLocaleString() : "—");
+  const ago = stats?.lastAisUpdate
     ? `${Math.max(
         0,
         Math.round((Date.now() - stats.lastAisUpdate.getTime()) / 1000)
-      )}s`
+      )}s ago`
     : "—";
   return (
-    <Stack
-      direction="row"
-      spacing={2}
-      alignItems="center"
-      flexWrap="wrap"
-      useFlexGap
-    >
-      <Typography variant="body2" fontWeight={600}>
-        {stats.totalTargets.toLocaleString()} targets
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {dot("#2196f3")}
-        {stats.aisOnly.toLocaleString()} AIS
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {dot("#4caf50")}
-        {stats.gpsOnly.toLocaleString()} GPS
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {dot("#e040fb")}
-        {stats.both.toLocaleString()} merged
-      </Typography>
-      <Typography variant="caption" color="text.secondary">
-        last AIS {ago} ago
-      </Typography>
+    <Stack direction="row" spacing={3} alignItems="flex-start">
+      <StatTile label="Targets" value={fmt(stats?.totalTargets)} emphasize />
+      <StatTile
+        label="AIS"
+        value={fmt(stats?.aisOnly)}
+        color={VESSEL_COLORS.ais}
+      />
+      <StatTile
+        label="App GPS"
+        value={fmt(stats?.gpsOnly)}
+        color={VESSEL_COLORS.gps}
+      />
+      <StatTile
+        label="Linked"
+        value={fmt(stats?.both)}
+        color={VESSEL_COLORS.merged}
+      />
+      <StatTile label="Latest AIS" value={ago} />
     </Stack>
+  );
+}
+
+function MapNotice({ children, tone = "info" }) {
+  return (
+    <Paper
+      elevation={3}
+      sx={{
+        position: "absolute",
+        top: 12,
+        left: "50%",
+        transform: "translateX(-50%)",
+        px: 1.75,
+        py: 0.75,
+        borderRadius: 5,
+        display: "flex",
+        alignItems: "center",
+        gap: 1,
+        borderLeft: 3,
+        borderColor: TONE_COLOR[tone],
+        pointerEvents: "none",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {children}
+    </Paper>
   );
 }
 
@@ -378,7 +549,9 @@ function AIS() {
     let next = null;
     try {
       next = await getAisServerStatus();
-      const v = next?.health?.connected ? next.health.vessels : null;
+      // Keep the count history through brief re-subscribes (not connected,
+      // boats still in memory) so "live" doesn't fall back to "collecting".
+      const v = next?.health ? next.health.vessels : null;
       vesselHistoryRef.current =
         v == null ? [] : [...vesselHistoryRef.current, v].slice(-6);
       setServerStatus(next);
@@ -392,6 +565,7 @@ function AIS() {
       !next ||
       p === "off" ||
       p === "live" ||
+      p === "reconnecting" ||
       p === "running_while_off" ||
       p === "server_off_while_on";
     statusTimerRef.current = setTimeout(
@@ -412,7 +586,10 @@ function AIS() {
   const serverBusy = phase === "starting" || phase === "stopping";
   // The region picker needs a running server to have anything to show.
   const serverUp =
-    phase === "connecting" || phase === "populating" || phase === "live";
+    phase === "connecting" ||
+    phase === "populating" ||
+    phase === "live" ||
+    phase === "reconnecting";
   const serverUpRef = useRef(false);
   serverUpRef.current = serverUp;
 
@@ -521,10 +698,81 @@ function AIS() {
     if (!serverUp && selectedBox) selectRegion(null);
   }, [serverUp, selectedBox, selectRegion]);
 
+  // Default to the Florida east coast whenever the server comes up (page
+  // load with the feed running, or after Start Feed). If the admin clears
+  // the picker, respect that until the next start.
+  const userClearedRef = useRef(false);
+  useEffect(() => {
+    if (!serverUp) {
+      userClearedRef.current = false;
+      return;
+    }
+    if (!selectedBox && !userClearedRef.current) {
+      selectRegion(DEFAULT_REGION_ID);
+    }
+  }, [serverUp, selectedBox, selectRegion]);
+
   const inGrace =
     selectedBox &&
     Date.now() - selectedAtRef.current < ACTIVATION_GRACE_MS &&
     (stats?.totalTargets ?? 0) === 0;
+
+  const phaseInfo = phase ? PHASES[phase] : null;
+  const tone = statusError ? "error" : phaseInfo?.tone ?? "idle";
+  const busy = feedToggling || (phaseInfo?.busy ?? false);
+  const stopStyle =
+    (feedEnabled && phase !== "server_off_while_on") ||
+    phase === "running_while_off";
+  const buttonLabel =
+    feedEnabled === null
+      ? "Loading…"
+      : phase === "running_while_off"
+      ? "Shut Down Server"
+      : phase === "server_off_while_on"
+      ? "Start Server"
+      : feedEnabled
+      ? "Stop Feed"
+      : "Start Feed";
+
+  // One map notice at a time, most important first. Overlaid on the map so
+  // nothing in the layout moves when it appears or goes away.
+  let notice = null;
+  if (!serverUp) {
+    notice = (
+      <MapNotice tone="idle">
+        <Power size={14} />
+        <Typography variant="body2">
+          {busy
+            ? "Waiting for the server…"
+            : "Start the feed to see vessels on the map"}
+        </Typography>
+      </MapNotice>
+    );
+  } else if (!selectedBox) {
+    notice = (
+      <MapNotice>
+        <Typography variant="body2">
+          Click a coverage box or choose a region above
+        </Typography>
+      </MapNotice>
+    );
+  } else if (inGrace) {
+    notice = (
+      <MapNotice>
+        <CircularProgress size={14} />
+        <Typography variant="body2">
+          Activating coverage for {selectedBox.label}…
+        </Typography>
+      </MapNotice>
+    );
+  } else if (loading && !stats) {
+    notice = (
+      <MapNotice>
+        <CircularProgress size={14} />
+        <Typography variant="body2">Loading vessels…</Typography>
+      </MapNotice>
+    );
+  }
 
   return (
     <React.Fragment>
@@ -535,22 +783,38 @@ function AIS() {
           display: "flex",
           flexDirection: "column",
           height: "calc(100vh - 170px)",
-          minHeight: 520,
+          minHeight: 560,
           gap: 1.5,
         }}
       >
-        {/* Toolbar */}
-        <Stack
-          direction="row"
-          spacing={2}
-          alignItems="center"
-          flexWrap="wrap"
-          useFlexGap
-        >
-          <Typography variant="h5" sx={{ mr: 1 }}>
+        {/* Header */}
+        <Stack direction="row" alignItems="baseline" spacing={1.5}>
+          <Typography variant="h5" fontWeight={700}>
             AIS &amp; GPS
           </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Live vessel feed for the app map
+          </Typography>
+        </Stack>
 
+        {/* Control + status panel: fixed height, every slot always rendered */}
+        <Paper
+          variant="outlined"
+          sx={{
+            borderRadius: 2,
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              lg: "auto minmax(320px, 1fr) auto",
+            },
+            alignItems: "center",
+            columnGap: 3,
+            rowGap: 2,
+            px: 2.5,
+            py: 2,
+          }}
+        >
+          {/* Feed control */}
           <Tooltip
             title={
               !isAuthenticated
@@ -561,19 +825,13 @@ function AIS() {
                 ? "The feed is on but its server is powered down. Start it to resume the feed."
                 : feedEnabled
                 ? "Stop the AIS feed and shut down its server"
-                : "Start the AIS server and feed (about 1–2 minutes)"
+                : "Start the AIS server and feed (about 1–2 minutes, ~7¢/hour while on)"
             }
           >
             <span>
               <Button
                 variant="contained"
-                size="small"
-                color={
-                  (feedEnabled && phase !== "server_off_while_on") ||
-                  phase === "running_while_off"
-                    ? "error"
-                    : "success"
-                }
+                color={stopStyle ? "error" : "success"}
                 disabled={
                   !isInitialized ||
                   !isAuthenticated ||
@@ -583,61 +841,45 @@ function AIS() {
                 }
                 startIcon={
                   feedToggling ? (
-                    <CircularProgress size={14} color="inherit" />
-                  ) : (feedEnabled && phase !== "server_off_while_on") ||
-                    phase === "running_while_off" ? (
-                    <Square size={14} />
+                    <CircularProgress size={16} color="inherit" />
+                  ) : stopStyle ? (
+                    <Square size={16} />
                   ) : (
-                    <Play size={14} />
+                    <Play size={16} />
                   )
                 }
                 onClick={toggleFeed}
-                sx={{ fontWeight: 600 }}
+                sx={{ fontWeight: 700, minWidth: 176, height: 44 }}
               >
-                {feedEnabled === null
-                  ? "…"
-                  : phase === "running_while_off"
-                  ? "Shut Down Server"
-                  : phase === "server_off_while_on"
-                  ? "Start Server"
-                  : feedEnabled
-                  ? "Stop Feed"
-                  : "Start Feed"}
+                {buttonLabel}
               </Button>
             </span>
           </Tooltip>
 
-          {phase && (
-            <Chip
-              size="small"
-              variant={phase === "live" ? "filled" : "outlined"}
-              color={PHASE_CHIP[phase].color}
-              icon={
-                PHASE_CHIP[phase].spin ? (
-                  <CircularProgress size={12} color="inherit" />
-                ) : undefined
-              }
-              label={
-                (phase === "populating" || phase === "live") &&
-                serverStatus?.health
-                  ? `${
-                      PHASE_CHIP[phase].label
-                    } · ${serverStatus.health.vessels.toLocaleString()} vessels`
-                  : PHASE_CHIP[phase].label
-              }
-            />
-          )}
-          {statusError && (
-            <Tooltip title={statusError}>
-              <Chip
-                size="small"
-                color="error"
-                variant="outlined"
-                label="Status unavailable"
-              />
+          {/* Status */}
+          <Box sx={{ minWidth: 0 }}>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <StatusDot tone={tone} busy={busy} />
+              <Typography variant="subtitle1" fontWeight={700} noWrap>
+                {statusError
+                  ? "Status unavailable"
+                  : phaseInfo?.label ?? "Checking…"}
+              </Typography>
+            </Stack>
+            <Tooltip title={statusError || ""}>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                noWrap
+                sx={{ mb: 1, mt: 0.25 }}
+              >
+                {statusDetail(phase, serverStatus?.health, statusError)}
+              </Typography>
             </Tooltip>
-          )}
+            <StepTrack step={phaseInfo?.step ?? -1} tone={tone} />
+          </Box>
 
+          {/* Region */}
           <Autocomplete
             size="small"
             options={AIS_REGION_BOXES}
@@ -645,38 +887,44 @@ function AIS() {
             getOptionLabel={(o) => o.label}
             isOptionEqualToValue={(o, v) => o.id === v.id}
             value={selectedBox}
-            onChange={(_, v) => selectRegion(v)}
+            onChange={(_, v) => {
+              if (!v) userClearedRef.current = true;
+              selectRegion(v);
+            }}
             disabled={!serverUp}
             sx={{ width: 300 }}
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Coverage region"
-                placeholder="Pick a region to monitor"
+                label="Region on the map"
+                placeholder={serverUp ? "Choose a region" : "Feed is off"}
               />
             )}
           />
+        </Paper>
 
-          {feedEnabled === false && (
-            <Typography variant="body2" color="text.secondary">
-              Start the feed to monitor a region.
+        {/* Region numbers + legend: fixed height, "—" until data arrives */}
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          flexWrap="wrap"
+          useFlexGap
+          spacing={2}
+          sx={{ px: 0.5, minHeight: 52 }}
+        >
+          <Box sx={{ minWidth: 220 }}>
+            <Typography variant="caption" color="text.secondary">
+              Showing
             </Typography>
-          )}
-          {inGrace && (
-            <Chip
-              size="small"
-              color="info"
-              variant="outlined"
-              icon={<CircularProgress size={12} />}
-              label="Activating coverage…"
-            />
-          )}
-
-          <Box sx={{ flexGrow: 1 }} />
-          <InlineStats stats={stats} loading={loading} />
+            <Typography variant="subtitle1" fontWeight={600} noWrap>
+              {selectedBox ? selectedBox.label : "No region selected"}
+            </Typography>
+          </Box>
+          <RegionStats stats={selectedBox ? stats : null} />
         </Stack>
 
-        {/* Map — always visible, fills the rest */}
+        {/* Map: always visible, fills the rest */}
         <Box
           sx={{
             flex: 1,
@@ -693,31 +941,14 @@ function AIS() {
             selectedBox={selectedBox}
             onSelectBox={selectRegion}
           />
+          {notice}
           {stats?.truncated && (
             <Chip
               size="small"
               color="warning"
-              label="Showing first 2,500 vessels"
-              sx={{ position: "absolute", bottom: 8, right: 8 }}
+              label="Showing the first 2,500 vessels"
+              sx={{ position: "absolute", bottom: 12, right: 12 }}
             />
-          )}
-          {!selectedBox && (
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{
-                position: "absolute",
-                top: 8,
-                left: 8,
-                bgcolor: "background.paper",
-                px: 1,
-                py: 0.5,
-                borderRadius: 1,
-                boxShadow: 1,
-              }}
-            >
-              Click a coverage box or use the region picker
-            </Typography>
           )}
         </Box>
       </Box>

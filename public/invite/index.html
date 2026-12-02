@@ -24,6 +24,10 @@
   <meta name="twitter:title" content="Join CruisaPalooza">
   <meta name="twitter:description" content="A fellow cruiser has invited you to join CruisaPalooza — the app for sailors, cruisers, and live-aboards.">
   <meta name="twitter:image" content="https://app.cruisapalooza.com/og-image.png">
+  <script>
+    document.write('<meta name="apple-itunes-app" content="app-id=6757194896, app-argument=' +
+      location.href.replace(/"/g, '%22') + '">');
+  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -77,6 +81,14 @@
       height: 44px;
       border-radius: 8px;
     }
+    .steps {
+      text-align: left; background: #F4F7FB; border-radius: 12px;
+      padding: 16px 18px 16px 36px; margin: 4px 0 16px;
+      font-size: 15px; line-height: 1.55; color: #444B6E;
+    }
+    .steps li { margin-bottom: 8px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .have-app { font-size: 14px; line-height: 1.55; color: #6B7280; margin: 4px 0 0; }
     .footer {
       margin-top: 32px;
       font-size: 12px;
@@ -90,7 +102,7 @@
     GO-LIVE CHECKLIST — remove this banner and complete these steps
     before the public app launch:
 
-    1. Remove the pre-release notice banner below (the <div id="prereleaseBanner"> block).
+    1. (Done 2026-11-29) Pre-release banner removed (app is live on the App Store; Android note until Play release).
     2. (Done 2026-11-09) App Store link uses the real App Store ID id6757194896.
     3. Replace assetlinks.json SHA-256 placeholder with the production
        release keystore fingerprint:
@@ -103,21 +115,6 @@
        installed app end-to-end on a real device before launch day.
     ══════════════════════════════════════════════════════════════════
   -->
-  <div id="prereleaseBanner" style="
-    background: rgba(255,200,0,0.15);
-    border: 1px solid rgba(255,200,0,0.4);
-    border-radius: 12px;
-    padding: 12px 20px;
-    margin-bottom: 20px;
-    max-width: 420px;
-    width: 100%;
-    text-align: center;
-    font-size: 13px;
-    color: rgba(255,255,255,0.75);
-  ">
-    Pre-release test build &mdash; the app is not yet available in stores.
-  </div>
-
   <div class="card">
     <img src="/logomast_sm.png" alt="CruisaPalooza" style="width:200px;max-width:80%;height:auto;margin-bottom:20px;" />
     <h1>Join CruisaPalooza</h1>
@@ -125,7 +122,13 @@
 
     <!-- Mobile: download button + matching store badge -->
     <button class="btn btn-primary" id="getAppBtn" style="display:none;">Get the App</button>
-    <a class="btn btn-secondary" href="https://app.cruisapalooza.com" id="openAppBtn" style="display:none;">Open in App</a>
+
+    <!-- What to do after installing, so the invite connects them -->
+    <ol class="steps" id="steps" style="display:none;">
+      <li>Tap <strong>Download on the App Store</strong>. Your invite link is copied for you.</li>
+      <li>Open CruisaPalooza and tap <strong>Have an invite link? Tap to paste it</strong>, then <strong>Allow Paste</strong>.</li>
+      <li>Create your account. You'll be connected with <span class="inviterName">your friend</span> automatically.</li>
+    </ol>
 
     <div class="store-badges">
       <a id="appStoreLink" href="https://apps.apple.com/app/cruisapalooza/id6757194896" style="display:none;">
@@ -136,9 +139,19 @@
       </a>
     </div>
 
+    <!-- Android, until the Play Store release -->
+    <div id="androidMsg" style="display:none;padding:16px;background:#F4F7FB;border-radius:12px;font-size:15px;line-height:1.6;color:#444B6E;">
+      CruisaPalooza is available now on iPhone. The Android version is coming soon.
+    </div>
+
+    <p class="have-app" id="haveApp" style="display:none;">
+      Already have CruisaPalooza? Go back to the message, press and hold the invite link,
+      and choose <strong>Open in CruisaPalooza</strong>.
+    </p>
+
     <!-- Desktop: no-app message -->
     <div id="desktopMsg" style="display:none;padding:16px;background:#F4F7FB;border-radius:12px;font-size:15px;line-height:1.6;color:#444B6E;">
-      Open this link on your iPhone or Android device to download CruisaPalooza and accept your invite.
+      Open this link on your iPhone to download CruisaPalooza and accept your invite.
     </div>
   </div>
 
@@ -151,6 +164,28 @@
 
     const APP_STORE_URL  = 'https://apps.apple.com/app/cruisapalooza/id6757194896';
     const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.cruisapalooza.app';
+    // Set to true when the Android app is live in Google Play.
+    const ANDROID_RELEASED = false;
+
+    const token = new URLSearchParams(window.location.search).get('t');
+
+    // Show who sent the invite. Public preview: first/last name only.
+    if (token) {
+      fetch('https://us-central1-cruisapalooza-5779c.cloudfunctions.net/resolveInviteToken', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: { token: token } })
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          var name = j && j.result && (j.result.displayName || '').trim();
+          if (!name) return;
+          document.getElementById('message').textContent =
+            name + ' has invited you to join CruisaPalooza, the app for sailors, cruisers and live-aboards.';
+          document.querySelectorAll('.inviterName').forEach(function (el) { el.textContent = name; });
+        })
+        .catch(function () {});
+    }
 
     if (isMobile) {
       // Show the download button and the matching store badge only.
@@ -159,17 +194,21 @@
       if (isIOS) {
         getBtn.textContent = 'Download on the App Store';
         document.getElementById('appStoreLink').style.display = 'inline-block';
-      } else {
+      } else if (ANDROID_RELEASED) {
         getBtn.textContent = 'Get it on Google Play';
         document.getElementById('playStoreLink').style.display = 'inline-block';
+      } else {
+        // Not in Google Play yet: no store button, just a note.
+        getBtn.style.display = 'none';
+        document.getElementById('androidMsg').style.display = 'block';
       }
 
-      // Show "Open in App" if a token is present (fallback for already-installed app).
-      const token = new URLSearchParams(window.location.search).get('t');
-      if (token) {
-        const openBtn = document.getElementById('openAppBtn');
-        openBtn.href = 'https://app.cruisapalooza.com/invite?t=' + encodeURIComponent(token);
-        openBtn.style.display = 'block';
+      // Steps and "already have the app" help, iPhone only for now. (A link
+      // to this same site can't open the app: iOS keeps same-domain taps in
+      // Safari, which is why there's no "Open in App" button.)
+      if (isIOS) {
+        document.getElementById('steps').style.display = 'block';
+        if (token) document.getElementById('haveApp').style.display = 'block';
       }
 
       // On tap: save invite URL to clipboard for deferred deep link recovery, then go to store.

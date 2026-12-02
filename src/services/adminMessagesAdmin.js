@@ -24,6 +24,7 @@ function toMessage(doc) {
     status: data.status ?? "draft",
     liveVersion: data.liveVersion ?? null,
     liveUntil: data.liveUntil?.toDate() ?? null,
+    hideFromBuild: data.hideFromBuild ?? null,
     createdAt: data.createdAt?.toDate() ?? null,
     updatedAt: data.updatedAt?.toDate() ?? null,
     publishedAt: data.publishedAt?.toDate() ?? null,
@@ -54,7 +55,11 @@ export async function saveDraft(body, updatedBy) {
 
 // Supersedes any currently-live message, creates a new live entry, and
 // updates the pointer doc the mobile app reads.
-export async function publishMessage(body, updatedBy, liveUntilDate) {
+//
+// hideFromBuild (optional): app builds at or above this number skip the
+// message (app 1.0.2+ reads it). Builds before 1.0.2 don't know the field and
+// always show the message, so it's how to reach people on old versions.
+export async function publishMessage(body, updatedBy, liveUntilDate, hideFromBuild = null) {
   const liveUntil = liveUntilDate
     ? firebase.firestore.Timestamp.fromDate(liveUntilDate)
     : null;
@@ -83,6 +88,7 @@ export async function publishMessage(body, updatedBy, liveUntilDate) {
       status: "live",
       liveVersion: nextVersion,
       liveUntil,
+      hideFromBuild,
       createdAt: now,
       updatedAt: now,
       publishedAt: now,
@@ -96,6 +102,7 @@ export async function publishMessage(body, updatedBy, liveUntilDate) {
         liveBody: body,
         liveVersion: nextVersion,
         liveUntil,
+        hideFromBuild,
         liveUpdatedAt: now,
         liveUpdatedBy: updatedBy,
       },
@@ -118,7 +125,7 @@ export async function unpublishLive() {
   });
   batch.set(
     LIVE_POINTER_REF,
-    { liveBody: null, liveUntil: null, liveUpdatedAt: now },
+    { liveBody: null, liveUntil: null, hideFromBuild: null, liveUpdatedAt: now },
     { merge: true }
   );
   await batch.commit();

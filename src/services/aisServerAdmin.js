@@ -36,7 +36,7 @@ export async function getAisServerStatus() {
 /**
  * Turn a status (plus recent vessel counts) into one display phase:
  * off | running_while_off | stopping | server_off_while_on | starting |
- * connecting | populating | live.
+ * connecting | populating | live | reconnecting.
  */
 export function aisPhase(status, vesselHistory) {
   if (!status) return null;
@@ -51,7 +51,11 @@ export function aisPhase(status, vesselHistory) {
   // down) and nothing is rolling out: it needs a Start Server click.
   if (!alwaysOn && !rolling) return "server_off_while_on";
   if (rolling || !health) return "starting";
-  if (!health.connected) return "connecting";
+  if (!health.connected) {
+    // Boats already in memory: the server is just re-subscribing (it does
+    // this whenever the set of watched areas changes). Still effectively live.
+    return health.vessels > 0 ? "reconnecting" : "connecting";
+  }
 
   // Live once the count has stopped climbing: 3 samples within 2%.
   const recent = vesselHistory.slice(-3);

@@ -36,6 +36,7 @@ function AdminMessages() {
   const [messages, setMessages] = useState([]);
   const [body, setBody] = useState("");
   const [liveUntilInput, setLiveUntilInput] = useState("");
+  const [hideFromBuildInput, setHideFromBuildInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -70,6 +71,7 @@ function AdminMessages() {
   const clearEditor = () => {
     setBody("");
     setLiveUntilInput("");
+    setHideFromBuildInput("");
   };
 
   const handleSaveDraft = async () => {
@@ -96,13 +98,21 @@ function AdminMessages() {
       setError("Message is empty — nothing to publish.");
       return;
     }
+    const hideFromBuild = hideFromBuildInput.trim()
+      ? parseInt(hideFromBuildInput.trim(), 10)
+      : null;
+    if (hideFromBuild != null && (!Number.isInteger(hideFromBuild) || hideFromBuild < 1)) {
+      setError("Build number must be a whole number, like 18.");
+      return;
+    }
     setPublishing(true);
     setError(null);
     try {
       await publishMessage(
         body,
         updatedBy,
-        liveUntilInput ? new Date(liveUntilInput) : null
+        liveUntilInput ? new Date(liveUntilInput) : null,
+        hideFromBuild
       );
       flash("Published. Users will see the new message on next launch/resume.");
       clearEditor();
@@ -174,6 +184,16 @@ function AdminMessages() {
               InputLabelProps={{ shrink: true }}
               sx={{ maxWidth: 320 }}
             />
+            <TextField
+              label="Only show to app builds older than (optional)"
+              type="number"
+              value={hideFromBuildInput}
+              onChange={(e) => setHideFromBuildInput(e.target.value)}
+              helperText="For update notices. Example: 18 shows it only to people on build 17 or older. Versions before 1.0.2 always show it. Leave blank to show everyone."
+              InputLabelProps={{ shrink: true }}
+              inputProps={{ min: 1, step: 1 }}
+              sx={{ maxWidth: 520 }}
+            />
             <Box display="flex" gap={1} flexWrap="wrap">
               <Button variant="outlined" onClick={handleSaveDraft} disabled={isBusy}>
                 {saving ? "Saving…" : "Save Draft"}
@@ -218,6 +238,13 @@ function AdminMessages() {
                         <Typography variant="caption" color="text.secondary">
                           Version {msg.liveVersion}
                         </Typography>
+                      )}
+                      {msg.hideFromBuild != null && (
+                        <Chip
+                          label={`Builds older than ${msg.hideFromBuild} only`}
+                          size="small"
+                          variant="outlined"
+                        />
                       )}
                     </Box>
                     <Box

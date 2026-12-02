@@ -37,6 +37,7 @@ import AIS from "@/pages/admin/manage/AIS";
 import AdminChat from "@/pages/admin/manage/Chat";
 import FeedPosts from "@/pages/admin/manage/FeedPosts";
 import AdminMessages from "@/pages/admin/manage/AdminMessages";
+import AppVersions from "@/pages/admin/manage/AppVersions";
 import ReservedCpids from "@/pages/admin/manage/ReservedCpids";
 
 import TestFirestoreQuery from "@/pages/admin/TestFirestoreQuery";
@@ -86,6 +87,7 @@ const routes = [
           { path: "feed-posts", element: <FeedPosts /> },
           { path: "chat", element: <AdminChat /> },
           { path: "admin-messages", element: <AdminMessages /> },
+          { path: "app-versions", element: <AppVersions /> },
         ],
       },
     ],

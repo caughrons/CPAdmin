@@ -16,6 +16,7 @@ import {
   Server,
   ShieldAlert,
   BellRing,
+  Smartphone,
   Rss,
   AtSign,
 } from "lucide-react";
@@ -100,6 +101,11 @@ const manageSection = [
     href: "/manage/admin-messages",
     icon: BellRing,
     title: "Admin Messages",
+  },
+  {
+    href: "/manage/app-versions",
+    icon: Smartphone,
+    title: "App Versions",
   },
 ];
 

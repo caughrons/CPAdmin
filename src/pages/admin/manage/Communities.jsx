@@ -14,6 +14,7 @@ import {
   Paper,
   Select,
   Stack,
+  Switch,
   Tab,
   Table,
   TableBody,
@@ -77,6 +78,7 @@ function CommunityTable({
   loading,
   onTypeChange,
   onSetOfficial,
+  onToggleMemberSharing,
   savedId,
 }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -87,7 +89,7 @@ function CommunityTable({
     targetType === "partner" ||
     targetType === "sponsor" ||
     targetType === "official";
-  const colCount = 7 + (hasActions ? 1 : 0);
+  const colCount = 8 + (hasActions ? 1 : 0);
 
   const privacyOptions = [
     ...new Set(groups.map((g) => g.privacy).filter((p) => p && p !== "—")),
@@ -147,6 +149,11 @@ function CommunityTable({
                 <TableCell>Privacy</TableCell>
                 <TableCell>Members</TableCell>
                 <TableCell>Group Type</TableCell>
+                <TableCell>
+                  <Tooltip title="Members can share this community's events outside CruisaPalooza (Facebook etc.). Off: only the owner, admins and the event creator.">
+                    <span>Member Sharing</span>
+                  </Tooltip>
+                </TableCell>
                 {hasActions && <TableCell>Actions</TableCell>}
               </TableRow>
               <TableRow>
@@ -229,6 +236,7 @@ function CommunityTable({
                     ))}
                   </Select>
                 </TableCell>
+                <TableCell sx={filterCellSx} />
                 {hasActions && <TableCell sx={filterCellSx} />}
               </TableRow>
             </TableHead>
@@ -344,6 +352,15 @@ function CommunityTable({
                           ))}
                         </Select>
                       </Stack>
+                    </TableCell>
+                    <TableCell>
+                      <Switch
+                        size="small"
+                        checked={group.membersCanShareEvents !== false}
+                        onChange={(e) =>
+                          onToggleMemberSharing(group, e.target.checked)
+                        }
+                      />
                     </TableCell>
                     {(targetType === "partner" ||
                       targetType === "sponsor" ||
@@ -640,6 +657,8 @@ function Communities() {
         createdBy: val.createdBy ?? val.ownerId ?? "—",
         memberCount: val.memberCount ?? 0,
         ownerOnlyPosts: val.ownerOnlyPosts ?? null,
+        // Missing = on (docs/SOCIAL_SHARE_PLAN.md in the app repo).
+        membersCanShareEvents: val.membersCanShareEvents !== false,
       }));
 
       list.sort((a, b) => a.name.localeCompare(b.name));
@@ -685,6 +704,25 @@ function Communities() {
   useEffect(() => {
     loadGroups();
   }, []);
+
+  // "Members can share events outside CruisaPalooza" (social share links).
+  const handleToggleMemberSharing = async (group, allowed) => {
+    try {
+      await rtdb
+        .ref(`feed_groups/${group.id}`)
+        .update({ membersCanShareEvents: allowed });
+      setAllGroups((prev) =>
+        prev.map((g) =>
+          g.id === group.id ? { ...g, membersCanShareEvents: allowed } : g
+        )
+      );
+      setSavedId(group.id);
+      setTimeout(() => setSavedId(null), 2000);
+    } catch (e) {
+      console.error("Failed to update member sharing:", e);
+      alert("Save failed: " + (e.message ?? String(e)));
+    }
+  };
 
   const handleTypeChange = (group, newType) => {
     if (newType === group.groupType) return;
@@ -845,6 +883,7 @@ function Communities() {
           loading={loading}
           onTypeChange={handleTypeChange}
           onSetOfficial={handleSetOfficial}
+          onToggleMemberSharing={handleToggleMemberSharing}
           savedId={savedId}
         />
       )}
@@ -855,6 +894,7 @@ function Communities() {
           loading={loading}
           onTypeChange={handleTypeChange}
           onSetOfficial={handleSetOfficial}
+          onToggleMemberSharing={handleToggleMemberSharing}
           savedId={savedId}
         />
       )}
@@ -865,6 +905,7 @@ function Communities() {
           loading={loading}
           onTypeChange={handleTypeChange}
           onSetOfficial={handleSetOfficial}
+          onToggleMemberSharing={handleToggleMemberSharing}
           savedId={savedId}
         />
       )}
@@ -875,6 +916,7 @@ function Communities() {
           loading={loading}
           onTypeChange={handleTypeChange}
           onSetOfficial={handleSetOfficial}
+          onToggleMemberSharing={handleToggleMemberSharing}
           savedId={savedId}
         />
       )}

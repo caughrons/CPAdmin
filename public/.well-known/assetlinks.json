@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.cruisapalooza.app",
+      "sha256_cert_fingerprints": [
+        "C1:F9:F1:5D:FD:7E:23:C7:9F:59:22:E0:90:51:F5:C7:0D:C4:29:4F:38:B6:2A:64:41:AA:B7:90:52:C6:5F:64",
+        "D7:9E:0F:4E:2F:B3:AD:01:53:DB:F3:10:97:95:F8:DF:B9:E3:44:3E:31:CE:3D:65:A2:1E:ED:21:C1:DA:D1:68"
+      ]
+    }
+  }
+]

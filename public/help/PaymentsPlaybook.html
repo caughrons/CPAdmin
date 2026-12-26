@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments Playbook · CruisaPalooza</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #fff; --ink: #14202e; --muted: #5b6878; --line: #e1e6ec;
+    --accent: #0b6e99; --warn-bg: #fff4dc; --warn-ink: #8a5a00; --ok-bg: #e6f4ea; --ok-ink: #1e6b34;
+    --bad-bg: #fde8e8; --bad-ink: #a12622; --code-bg: #eef2f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f151c; --card: #18212b; --ink: #e8edf2; --muted: #9aa7b5; --line: #263240;
+            --accent: #5bb8e0; --warn-bg: #3a2e12; --warn-ink: #f2c66d; --ok-bg: #183223; --ok-ink: #8fd6a6;
+            --bad-bg: #3a1716; --bad-ink: #f19a96; --code-bg: #212c38; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+  nav.toc { position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; padding: 28px 16px 28px 28px; font-size: 13px; }
+  nav.toc a { display: block; color: var(--muted); text-decoration: none; padding: 3px 8px; border-radius: 6px; }
+  nav.toc a:hover { color: var(--accent); background: var(--card); }
+  nav.toc a.sub { padding-left: 20px; font-size: 12.5px; }
+  nav.toc .back { margin-bottom: 14px; color: var(--accent); font-weight: 600; }
+  main { padding: 28px 32px 80px; min-width: 0; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 6px; max-width: 860px; }
+  .meta { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); letter-spacing: -0.01em; }
+  h3 { font-size: 17px; margin: 26px 0 8px; }
+  h4 { font-size: 15px; margin: 18px 0 6px; }
+  p, li { max-width: 900px; }
+  a { color: var(--accent); }
+  code, kbd { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+  .note, .warn, .ok, .bad { border-radius: 10px; padding: 10px 14px; margin: 12px 0; max-width: 900px; }
+  .note { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .bad { background: var(--bad-bg); color: var(--bad-ink); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; vertical-align: 1px; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok-ink); padding: 1px 8px; margin: 0; }
+  .tag.warn { background: var(--warn-bg); color: var(--warn-ink); padding: 1px 8px; margin: 0; }
+  .tag.bad { background: var(--bad-bg); color: var(--bad-ink); padding: 1px 8px; margin: 0; }
+  ol.steps > li { margin: 6px 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .path { font-weight: 700; color: var(--accent); }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 16px; font-size: 13px; }
+  .flow span { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+  .flow b { color: var(--muted); font-weight: 400; }
+  /* Where a step happens, and handoffs between windows */
+  .where { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; vertical-align: 3px; margin-left: 8px; }
+  .where.cp { background: #e3effa; color: #1f4e79; } .where.gam { background: #e4f5e9; color: #1e7a3c; } .where.app { background: #f1e8fa; color: #6a3d9a; } .where.portal { background: #fbeee2; color: #9a4f12; }
+  @media (prefers-color-scheme: dark) { .where.cp { background: #1c3550; color: #a9cdf0; } .where.gam { background: #183223; color: #8fd6a6; } .where.app { background: #2e2340; color: #d1b6f0; } .where.portal { background: #3a2a1a; color: #f3c28f; } }
+  .jump { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-radius: 10px; padding: 12px 16px; margin: 16px 0; max-width: 900px; border: 2px solid; }
+  .jump.gam { border-color: #34a853; background: var(--ok-bg); } .jump.cp { border-color: var(--accent); background: var(--card); } .jump.app { border-color: #8e5cc4; background: var(--card); }
+  .jump b.to { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+  .jump .btn { flex: none; text-decoration: none; font-weight: 600; font-size: 14px; padding: 7px 14px; border-radius: 8px; color: #fff; background: #1e7a3c; }
+  .jump.cp .btn { background: var(--accent); }
+  /* Inside CPAdmin's help panel */
+  html.embed nav.toc, html.embed .lede, html.embed .meta { display: none; }
+  html.embed .wrap { display: block; }
+  html.embed main { padding: 14px 18px 80px; }
+  html.embed body { font-size: 14px; background: var(--card); }
+  html.embed h1 { font-size: 20px; }
+  html.embed h2 { font-size: 18px; margin-top: 28px; }
+  html.embed h3 { font-size: 15.5px; }
+  html.embed table { display: block; overflow-x: auto; font-size: 13px; }
+  html.embed .flow { font-size: 12px; }
+  html.embed :target { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: #fff3b0; } to { background: transparent; } }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; height: auto; } }
+  @media print {
+    nav.toc { display: none; } .wrap { display: block; } body { background: #fff; color: #000; font-size: 12px; }
+    h2 { break-before: page; } table, .card, .note, .warn, .ok, .bad { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc">
+  <a class="back" href="CommandCenter.html">← Command Center</a>
+  <a href="#glance">1. At a glance</a>
+  <a href="#where">2. Where everything happens</a>
+  <a href="#portal">3. The partner portal</a>
+  <a class="sub" href="#portal-pages">Its pages</a>
+  <a class="sub" href="#portal-access">Opening it from CPAdmin</a>
+  <a class="sub" href="#portal-manage">Managing it from CPAdmin</a>
+  <a href="#setup">4. One-time setup</a>
+  <a href="#in">5. Money coming in</a>
+  <a class="sub" href="#in-direct">Sponsors you sold to</a>
+  <a class="sub" href="#in-portal">Partner bookings (Stripe)</a>
+  <a class="sub" href="#in-admob">AdMob</a>
+  <a class="sub" href="#in-founder">Founder-collected sales</a>
+  <a href="#out">6. Money going out</a>
+  <a class="sub" href="#out-setup">Partner payout setup</a>
+  <a class="sub" href="#close">Monthly close</a>
+  <a class="sub" href="#payouts">Paying</a>
+  <a class="sub" href="#statements">Statements</a>
+  <a class="sub" href="#refunds">Refunds</a>
+  <a class="sub" href="#adjustments">Adjustments</a>
+  <a href="#calendar">7. Monthly checklist</a>
+  <a href="#founders">8. Founders' share and bonuses</a>
+  <a href="#trouble">9. Troubleshooting</a>
+  <a href="#ref">10. Reference</a>
+  <a href="#changes">11. Change log</a>
+</nav>
+<main>
+
+<h1>Payments Playbook</h1>
+<p class="lede">How money comes into CruisaPalooza from the Partner Program and sponsorship, and how it goes out to partners: every page involved, the one-time setup, the monthly routine and what to do when something's off.</p>
+<p class="meta">Last updated December 20, 2026. Kept current by Claude: ask “update the Payments Playbook” whenever something changes. Companion: <a href="SponsorshipPlaybook.html">Sponsorship Playbook</a> (selling and running ads). Design: <code>CruisaPalooza/docs/PARTNER_PROGRAM_PLAN.md</code>.</p>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<div class="jump cp"><div><b class="to">Start here: CPAdmin → Partner Program → Overview</b>Not in CPAdmin often? Open the Overview page first. It lists what's waiting now (most urgent first), the one-time setup steps in order with their live status, and the weekly and monthly routine, each with a button to the page where you do it.</div><a class="btn" href="https://cpadmin.cruisapalooza.com/partner-program/overview">Open Overview</a></div>
+<h2 id="glance">1. At a glance</h2>
+<div class="grid2">
+<div class="card">
+<h4>Money coming in</h4>
+<ul>
+  <li><b>Sponsors you sold to</b> pay you directly. You invoice them (Stripe Invoicing works well); CPAdmin only records the amount.</li>
+  <li><b>Content Partners</b> booking ads in their own community pay by card through <b>Stripe Checkout</b> in the partner portal. It lands in your Stripe balance.</li>
+  <li><b>AdMob</b> pays your bank around the 21st for the month before.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Money going out</h4>
+<ul>
+  <li><b>Founding Partners:</b> their monthly share of AdMob revenue, milestone bonuses, and 25% of platform campaigns they sold.</li>
+  <li><b>Content Partners:</b> 20% of ads you sold in their community.</li>
+  <li><b>Refunds</b> of partner bookings, through Stripe.</li>
+  <li>Paid after each <b>monthly close</b>, by <b>Stripe Connect</b> (from your Stripe balance) or by bank transfer you record.</li>
+</ul>
+</div>
+</div>
+<div class="flow"><span>Month ends</span><b>→</b><span>AdMob pays (~21st)</span><b>→</b><span>Finalize month</span><b>→</b><span>Close month</span><b>→</b><span>Statements + payouts created</span><b>→</b><span>Fund Stripe</span><b>→</b><span>Send by Stripe / mark paid</span></div>
+<div class="warn"><b>Stripe is in live mode</b> (<code>STRIPE_USE_TEST</code> is <code>false</code>): portal payments, refunds and payouts move real money.</div>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="where">2. Where everything happens</h2>
+<table>
+  <tr><th>Place</th><th>Who uses it</th><th>For</th></tr>
+  <tr><td><b>CPAdmin → Revenue &amp; Close</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>AdMob estimates, finalizing each month with what AdMob paid, closing months (creates statements and payouts)</td></tr>
+  <tr><td><b>CPAdmin → Payouts &amp; Statements</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>What's owed, Send by Stripe, Mark paid, statement PDFs, adjustments</td></tr>
+  <tr><td><b>CPAdmin → Sponsorship</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Recording what sponsors paid, reviewing paid partner bookings, refunds</td></tr>
+  <tr><td><b>CPAdmin → Program Monitor</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Founders' tier and share rate, bonus reserve, bonuses owed</td></tr>
+  <tr><td><b>CPAdmin → Program Settings</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Program month 1 (closes start there), timezone, partner agreement</td></tr>
+  <tr><td><b>CPAdmin → Partners</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Who can use the portal; each partner's payout method</td></tr>
+  <tr><td><b>Partner portal</b> <span class="where portal">Partner portal</span></td><td>Content Partners</td><td>Booking and paying for ads in their community; setting up payouts; seeing their payouts</td></tr>
+  <tr><td><b>App → menu → Founding Program</b> <span class="where app">App</span></td><td>Partners</td><td>Their earnings, bonuses and monthly statements; a button to the portal's Payouts page</td></tr>
+  <tr><td><b>Stripe dashboard</b> (<a href="https://dashboard.stripe.com">dashboard.stripe.com</a>)</td><td>You</td><td>Incoming payments, your balance, adding funds, invoices, Connect accounts, webhooks, payouts to your bank</td></tr>
+  <tr><td><b>Stripe Express dashboard</b></td><td>Partners</td><td>Their own payouts and tax forms (opened from the portal)</td></tr>
+  <tr><td><b>AdMob</b> (<a href="https://apps.admob.com">apps.admob.com</a>)</td><td>You</td><td>The amount AdMob paid each month: Payments</td></tr>
+</table>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="portal">3. The partner portal <span class="where portal">Partner portal</span></h2>
+<p>A separate website for Content Partners (Founding Partners are Content Partners too). Address: <b><a href="https://partners.cruisapalooza.com">partners.cruisapalooza.com</a></b>; until that domain is connected, <b><a href="https://cruisapalooza-partners.web.app">cruisapalooza-partners.web.app</a></b>. Partners sign in with their CruisaPalooza account (email and password or Google; Apple once its web sign-in is configured). Only <b>active</b> partners whose Content Partner community is linked can book.</p>
+
+<h3 id="portal-pages">Its pages</h3>
+<table>
+  <tr><th>Page</th><th>What the partner does there</th></tr>
+  <tr><td><b>Home</b></td><td>Sees their community's forecast (visits, ad-slot views), the current prices, and their campaigns with status.</td></tr>
+  <tr><td><b>Book</b> (in-house ads / Community Sponsor month)</td><td>Fills in the sponsor, the ad and the impressions or month; sees the price; <b>Continue to payment</b> opens Stripe Checkout.</td></tr>
+  <tr><td><b>Campaign</b></td><td>Status (Awaiting payment → In review → Approved, starting soon → Live), delivery, CSV report for their sponsor (white-label option). Unpaid bookings can be paid or cancelled here.</td></tr>
+  <tr><td><b>Payouts</b></td><td><b>Set up payouts</b> (Stripe's own onboarding: bank and tax details), what Stripe still needs, <b>Open my Stripe dashboard</b>, and every payout from CruisaPalooza (“On its way” / “Paid via Stripe”).</td></tr>
+</table>
+
+<h3 id="portal-access">Opening it from CPAdmin</h3>
+<ul>
+  <li>CPAdmin sidebar → <b>Partner Program → Partner portal ↗</b> opens it in a new tab.</li>
+  <li><b>You can't use it as a partner.</b> There's no “view as partner”: it shows the signed-in account's own data, and an admin account isn't a partner (booking says “Sponsorship booking is for active Content Partners”). To see what a partner sees, use a test partner account, or look at their data in CPAdmin.</li>
+  <li>Partners reach it from the link you send them, or in the app: <b>menu → Founding Program → Open the Partner Portal</b>.</li>
+</ul>
+
+<h3 id="portal-manage">Managing it from CPAdmin</h3>
+<table>
+  <tr><th>To…</th><th>Go to</th></tr>
+  <tr><td>Let a partner use the portal</td><td><b>Partners → Invite partner</b> (CP ID + community ID); they accept the agreement in the app and become Active. Their community must be a Content Partner community they own (Manage → Communities).</td></tr>
+  <tr><td>Stop a partner booking</td><td><b>Partners</b> → ⋯ → Set inactive (or Remove). Inactive partners can't book; their in-house ads pause.</td></tr>
+  <tr><td>Change the prices partners pay</td><td>Prices come from the program settings: wholesale $5 per 1,000, Community Sponsor fee from each community's visits (Sponsorship → <b>Community forecasts</b>). Changing the rates themselves needs a settings change (ask Claude).</td></tr>
+  <tr><td>Review a partner's paid booking</td><td><b>Sponsorship → Needs action</b> → the campaign → Approve, or Reject and refund.</td></tr>
+  <tr><td>Block a sponsor</td><td><b>Sponsorship → Blocklist</b>.</td></tr>
+  <tr><td>See a partner's payout setup</td><td><b>Partners</b> → the partner → <b>Payouts</b> card (Stripe / Stripe setup not finished / manual; tax form status).</td></tr>
+  <tr><td>Pay a partner</td><td><b>Payouts &amp; Statements</b> (section <a href="#payouts">6.3</a>).</td></tr>
+</table>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="setup">4. One-time setup</h2>
+<table>
+  <tr><th>Item</th><th>Why</th><th>How</th><th>Status</th></tr>
+  <tr><td><b>Stripe account</b></td><td>Receives portal payments and sends payouts</td><td>Existing account (also used by the shop), live keys in Secret Manager</td><td><span class="tag ok">Done</span></td></tr>
+  <tr><td><b>Stripe Connect</b></td><td>Lets partners receive payouts and get tax forms</td><td>Stripe → <b>Connect</b> → get started as a platform; account type <b>Express</b>; fill in the platform profile; Settings → Connect → <b>Tax reporting</b>: turn on 1099s for connected accounts</td><td><span class="tag warn">Check</span></td></tr>
+  <tr><td><b>Sponsorship webhook</b></td><td>Marks portal bookings paid. Without it a partner's payment never confirms and the campaign stays “Awaiting payment”</td><td>Stripe → Developers → <b>Webhooks → Add endpoint</b>: <code>https://us-central1-cruisapalooza-5779c.cloudfunctions.net/sponsorshipStripeWebhook</code>, events <code>checkout.session.completed</code> and <code>checkout.session.expired</code>. Copy its signing secret, then <code>firebase functions:secrets:set STRIPE_SPONSORSHIP_WEBHOOK_SECRET</code> and redeploy <code>sponsorshipStripeWebhook</code></td><td><span class="tag bad">To do</span></td></tr>
+  <tr><td><b>Connect webhook</b></td><td>Updates each partner's payout setup status automatically</td><td>Endpoint <code>…/stripeConnectWebhook</code>, listening to <b>connected accounts</b>, event <code>account.updated</code>; secret <code>STRIPE_CONNECT_WEBHOOK_SECRET</code>; redeploy <code>stripeConnectWebhook</code></td><td><span class="tag bad">To do</span></td></tr>
+  <tr><td><b>Portal domain</b> partners.cruisapalooza.com</td><td>Stripe Checkout and Stripe onboarding return partners there</td><td>Firebase → Hosting → site <code>cruisapalooza-partners</code> → Add custom domain; add the DNS record in Cloudflare; Authentication → Settings → Authorized domains → add it</td><td><span class="tag bad">To do</span></td></tr>
+  <tr><td><b>AdMob reporting sign-in</b></td><td>Imports AdMob's daily estimates automatically (9:00 Pacific)</td><td>Enable the AdMob API, create a Desktop OAuth client, run <code>node scripts/admob-oauth-setup.cjs --client-id … --client-secret …</code>, set the four <code>ADMOB_*</code> secrets it prints, redeploy <code>admobDailyImport</code> and <code>adminRunAdmobImport</code>; set the program timezone to the one it prints. Until then, finalizing months by hand still works</td><td><span class="tag bad">To do</span></td></tr>
+  <tr><td><b>Program month 1</b> and <b>agreement</b></td><td>No month can close (so no payouts) before month 1; partners can't start without an agreement</td><td>CPAdmin → Program Settings</td><td><span class="tag bad">To do</span></td></tr>
+</table>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="in">5. Money coming in</h2>
+
+<h3 id="in-direct">5.1 Sponsors you sold to (Sponsorship paths A–D)</h3>
+<ol class="steps">
+  <li><span class="where cp">Stripe</span> Invoice the sponsor. Stripe → <b>Invoicing → Create invoice</b>: customer = the sponsor, one line (“CruisaPalooza platform campaign, 100,000 impressions, Jan 5–Feb 4”), due date, send. They pay by card or bank; it lands in your Stripe balance. (Any other method works too: check, ACH.)</li>
+  <li><span class="where cp">CPAdmin</span> Enter the campaign (Sponsorship → New campaign) with <b>Amount the sponsor paid</b> = the invoice total.</li>
+  <li>CPAdmin counts that amount as revenue as the impressions deliver (a Community Sponsor month counts in its month), and works out the partner's 20% or founder's 25% for the monthly close.</li>
+  <li>If the sponsor never pays, cancel the campaign (campaign page → Manage → Cancel).</li>
+</ol>
+<div class="note">CPAdmin doesn't track whether an invoice was paid. Stripe's Invoices list is the record.</div>
+
+<h3 id="in-portal">5.2 Partner bookings in the portal (Sponsorship paths E–F)</h3>
+<ol class="steps">
+  <li><span class="where portal">Portal</span> The partner books and clicks <b>Continue to payment</b>; Stripe Checkout takes the card. A Community Sponsor month is held for them for 30 minutes while they pay.</li>
+  <li><span class="where cp">Stripe</span> The payment appears in Stripe → <b>Payments</b>, described “CruisaPalooza In-house ads” or “Community Sponsor”, and goes into your balance.</li>
+  <li><span class="where cp">CPAdmin</span> The webhook marks it paid: the campaign shows under Sponsorship → <b>Needs action</b> (“Needs review”) with a Program Alert. Approve, or <b>Reject and refund</b> (refunds the card in full).</li>
+  <li>If they abandon checkout, the session expires and the held month is released. They can pay or cancel the unpaid booking from its portal page.</li>
+  <li>Stripe pays your balance out to your bank on its normal payout schedule (Stripe → Balances → Payouts), unless you keep it there to fund partner payouts.</li>
+</ol>
+
+<h3 id="in-admob">5.3 AdMob</h3>
+<ol class="steps">
+  <li>Once the AdMob sign-in is set up, estimates import every day at 9:00 Pacific. <b>Import from AdMob now</b> on Revenue &amp; Close does it on demand. Failures raise an “AdMob import failed” alert.</li>
+  <li><span class="where cp">AdMob</span> Around the 21st, Google pays your bank for the previous month. The amount is in AdMob → <b>Payments</b>.</li>
+  <li><span class="where cp">CPAdmin</span> Revenue &amp; Close → <b>Finalize</b> that month with the amount paid (section <a href="#close">6.2</a>).</li>
+</ol>
+
+<h3 id="in-founder">5.4 A founder collected a platform sale themselves</h3>
+<div class="warn">Not built. The design assumes the <b>sponsor pays CruisaPalooza</b> for platform campaigns, and the founder's 25% is paid to them at the close. If a founder does collect the money, invoice the founder for CruisaPalooza's 75% with a Stripe invoice, record the campaign with “Sold by” = the founder, and don't pay their 25% twice (add a negative adjustment for it, section <a href="#adjustments">6.6</a>). Better: have platform sponsors always pay CruisaPalooza.</div>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="out">6. Money going out</h2>
+
+<h3 id="out-setup">6.1 Partner payout setup (once per partner) <span class="where portal">Partner portal</span></h3>
+<ol class="steps">
+  <li>The partner opens the portal → <b>Payouts → Set up payouts</b> (or in the app: menu → Founding Program → Open the Partner Portal).</li>
+  <li>Stripe's onboarding pages collect their identity, bank account and tax form (W-9). Stripe hosts these; CruisaPalooza never sees the details.</li>
+  <li>Back in the portal, the page shows their status and anything Stripe still needs (<b>Continue setup</b>).</li>
+  <li><span class="where cp">CPAdmin</span> Partners → the partner → Payouts card shows <b>Stripe</b> when it's ready; <b>Stripe (setup not finished)</b> until then; <b>Manual bank transfer</b> if they never started. Payouts &amp; Statements marks each payout “Stripe ready” or “pay by bank”.</li>
+</ol>
+
+<h3 id="close">6.2 Monthly close <span class="where cp">CPAdmin → Revenue &amp; Close</span></h3>
+<p>Months close in order, starting at program month 1. The card at the top says what's next.</p>
+<ol class="steps">
+  <li><b>Finalize:</b> once AdMob has paid, click <b>Finalize</b> on the month and enter the amount AdMob paid (it shows the estimate and the difference). Optional note, e.g. an invalid-traffic deduction. A finalized month can be changed with a reason until it's closed.</li>
+  <li><b>Close:</b> click <b>Review and close</b>. The preview shows AdMob revenue, sponsorship counted, the founders' pool and each founder's share, bonuses paid and newly earned, the bonus reserve, quarter results and alerts. Nothing is saved until you confirm.</li>
+  <li>Click <b>Close … and create payouts</b>. This writes the ledger, a statement per founder, and a payout per person owed (founders' share and bonuses; a separate “sponsorship” payout for any partner's sponsorship credits). <b>A closed month can never change.</b></li>
+</ol>
+
+<h3 id="payouts">6.3 Paying <span class="where cp">CPAdmin → Payouts &amp; Statements</span></h3>
+<ol class="steps">
+  <li>Check the top numbers: <b>Waiting to be paid</b> and <b>Ready to send by Stripe</b>.</li>
+  <li><span class="where cp">Stripe</span> <b>Fund your Stripe balance</b> if needed. Stripe transfers come from your Stripe balance, but AdMob pays your bank. Stripe → <b>Balances → Add funds</b> (from your bank; can take a few business days to become available). Partner bookings paid by card also sit in this balance.</li>
+  <li><b>Send by Stripe</b> on one payout, or <b>Send N by Stripe</b> at the top for all ready ones. Each is marked paid with Stripe's transfer ID. Any that can't go (setup not finished, not enough balance) are listed as not sent.</li>
+  <li>For the rest: send a <b>bank transfer</b> yourself, then <b>Mark paid</b> with the bank's reference number.</li>
+  <li>Partners see each payout in the portal's Payouts page; Stripe pays it on to their bank on Stripe's schedule.</li>
+</ol>
+
+<h3 id="statements">6.4 Statements</h3>
+<ul>
+  <li>Every closed month creates a statement for each founder: share, bonus paid, new bonus, payable, bonus still owed.</li>
+  <li>You: Payouts &amp; Statements → <b>Statements</b> → <b>Open PDF</b> (made the first time it's opened).</li>
+  <li>Founders: in the app, <b>menu → Founding Program → Monthly statements</b>.</li>
+</ul>
+
+<h3 id="refunds">6.5 Refunds</h3>
+<table>
+  <tr><th>Case</th><th>Where</th><th>What happens</th></tr>
+  <tr><td>Reject a partner's paid booking</td><td>Campaign page → Review → <b>Reject and refund</b></td><td>Full refund to their card through Stripe; they see your reason</td></tr>
+  <tr><td>Stop a partner's in-house block early</td><td>Campaign page → Manage → <b>Refund undelivered part</b></td><td>Refund for the impressions not delivered; the campaign ends at what was delivered</td></tr>
+  <tr><td>A sponsor you invoiced wants money back</td><td>Stripe → the invoice/payment → Refund</td><td>CPAdmin isn't involved; cancel the campaign, and add an adjustment if a month already closed</td></tr>
+  <tr><td>Cancel a campaign</td><td>Campaign page → Manage → Cancel</td><td><b>No refund.</b> Use one of the rows above if money should go back</td></tr>
+</table>
+
+<h3 id="adjustments">6.6 Adjustments</h3>
+<p>Closed months never change. For anything learned later (AdMob invalid-traffic deductions, a correction, a double payment), Payouts &amp; Statements → <b>Add adjustment</b>: for a founder or the program as a whole, the month it relates to, the amount (negative reduces what's owed) and what it's for. It's recorded in the ledger with your name.</p>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="calendar">7. Monthly checklist</h2>
+<table>
+  <tr><th>When</th><th>Do</th><th>Where</th></tr>
+  <tr><td>Every few days</td><td>Program Alerts: AdMob import failures, campaigns to review. Sponsorship → Needs action</td><td>CPAdmin</td></tr>
+  <tr><td>As sponsors buy</td><td>Invoice them; enter the campaign</td><td>Stripe, CPAdmin</td></tr>
+  <tr><td>As partners book</td><td>Review and approve within a day or two</td><td>CPAdmin</td></tr>
+  <tr><td>~21st</td><td>AdMob pays last month: note the amount</td><td>AdMob → Payments</td></tr>
+  <tr><td>Same day</td><td>Finalize last month, then Review and close</td><td>CPAdmin → Revenue &amp; Close</td></tr>
+  <tr><td>Same day</td><td>Fund Stripe for what's “Ready to send by Stripe”</td><td>Stripe → Balances</td></tr>
+  <tr><td>When funds arrive</td><td>Send by Stripe; pay the rest by bank and Mark paid</td><td>CPAdmin → Payouts</td></tr>
+  <tr><td>After paying</td><td>Program Monitor: tier, reserve, bonuses owed, quarter minimum</td><td>CPAdmin</td></tr>
+</table>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="founders">8. Founders' share and bonuses</h2>
+<ul>
+  <li>Each closed month, a <b>pool</b> of AdMob revenue is shared among the seated founders. The rate per founder depends on the tier (Program Monitor shows the current tier and rate, e.g. tier 0: 6% each, a 30% pool).</li>
+  <li>Part of each month goes to a <b>bonus reserve</b>. When monthly revenue stays at or above a milestone for 3 months in a row, every founder earns that milestone's bonus, paid from the reserve over the following months.</li>
+  <li>A founder removed or winding down gets a 3-month wind-down of their share (100%, 75%, 50%).</li>
+  <li>Program Monitor shows months closed, tier, reserve, bonuses earned/paid/owed and the quarter's average against its minimum.</li>
+</ul>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="trouble">9. Troubleshooting</h2>
+<table>
+  <tr><th>What you see</th><th>Cause</th><th>Fix</th></tr>
+  <tr><td>Partner paid, campaign still “Awaiting payment”</td><td>Sponsorship webhook not set up or failing</td><td>Section 4. Stripe → Developers → Webhooks shows failed deliveries; resend after fixing</td></tr>
+  <tr><td>Partner returned to a page that doesn't load after paying or onboarding</td><td>partners.cruisapalooza.com not connected</td><td>Section 4 (portal domain). Their payment still went through</td></tr>
+  <tr><td>Send by Stripe: insufficient funds</td><td>Stripe balance too low</td><td>Add funds to your Stripe balance (Balances), or pay by bank and Mark paid</td></tr>
+  <tr><td>Send by Stripe not offered</td><td>The partner hasn't finished Stripe setup</td><td>Ask them to finish Payouts → Set up payouts in the portal; or pay by bank</td></tr>
+  <tr><td>Payout setup status looks stale</td><td>Connect webhook not set up</td><td>Section 4; meanwhile the status updates when the partner opens the portal's Payouts page</td></tr>
+  <tr><td>No “Close” button</td><td>The month isn't finalized, an earlier month isn't closed, or program month 1 isn't set</td><td>The Next step card on Revenue &amp; Close says which</td></tr>
+  <tr><td>“Revenue changed since the preview. Preview again.”</td><td>The finalized amount changed after the preview opened</td><td>Close the dialog and Review and close again</td></tr>
+  <tr><td>“AdMob import failed” alert</td><td>AdMob sign-in missing or expired</td><td>Section 4 (AdMob reporting sign-in); finalize by hand meanwhile</td></tr>
+  <tr><td>A closed month was wrong</td><td>Closed months can't change</td><td>Add an adjustment (6.6)</td></tr>
+  <tr><td>Portal: “Sponsorship booking is for active Content Partners”</td><td>The account isn't an active partner, or it's your admin account</td><td>Partners page: invite them / they accept the agreement; admins can't book</td></tr>
+  <tr><td>Portal: “Your partner community is not set yet”</td><td>No community ID on the partner, or it isn't a Content Partner community they own</td><td>Partners → Edit details (community ID); Manage → Communities</td></tr>
+</table>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="ref">10. Reference</h2>
+<div class="grid2">
+<div class="card">
+<h4>Places</h4>
+<ul>
+  <li>Revenue &amp; Close: <a href="https://cpadmin.cruisapalooza.com/partner-program/revenue">…/partner-program/revenue</a></li>
+  <li>Payouts &amp; Statements: <a href="https://cpadmin.cruisapalooza.com/partner-program/payouts">…/partner-program/payouts</a></li>
+  <li>Program Monitor: <a href="https://cpadmin.cruisapalooza.com/partner-program/monitor">…/partner-program/monitor</a></li>
+  <li>Partner portal: <a href="https://cruisapalooza-partners.web.app">cruisapalooza-partners.web.app</a> (later partners.cruisapalooza.com)</li>
+  <li>Stripe: <a href="https://dashboard.stripe.com">dashboard</a> · <a href="https://dashboard.stripe.com/connect/accounts/overview">Connect accounts</a> · <a href="https://dashboard.stripe.com/balance/overview">Balances</a> · <a href="https://dashboard.stripe.com/webhooks">Webhooks</a> · <a href="https://dashboard.stripe.com/invoices">Invoices</a></li>
+  <li>AdMob payments: <a href="https://apps.admob.com">apps.admob.com</a> → Payments</li>
+</ul>
+</div>
+<div class="card">
+<h4>Rates and rules</h4>
+<ul>
+  <li>Partner share of ads you sell in their community: 20%</li>
+  <li>Founder commission on platform campaigns they sell: 25%</li>
+  <li>Portal wholesale: $5 per 1,000 impressions, at least 10,000</li>
+  <li>Community Sponsor fee: visits × $5/1,000 + 25%, at least $50</li>
+  <li>Founder wind-down: 100%, 75%, 50% over 3 closed months</li>
+  <li>Months close in order from program month 1; closed months never change</li>
+  <li>Currency: US dollars</li>
+</ul>
+</div>
+<div class="card">
+<h4>Cloud Functions</h4>
+<ul>
+  <li>Close: <code>adminFinalizeMonth</code>, <code>adminCloseMonth</code>; AdMob: <code>admobDailyImport</code> (9:00 Pacific), <code>adminRunAdmobImport</code></li>
+  <li>Payouts: <code>adminSendPayout</code>, <code>adminSendPendingPayouts</code>, <code>adminMarkPayoutPaid</code>, <code>adminAddAdjustment</code>, <code>getStatementUrl</code></li>
+  <li>Connect: <code>createConnectOnboardingLink</code>, <code>getConnectStatus</code>, <code>createConnectDashboardLink</code>, <code>listMyPayouts</code>, <code>stripeConnectWebhook</code></li>
+  <li>Portal payments: <code>createSponsorshipCheckout</code>, <code>sponsorshipStripeWebhook</code>; refunds: <code>adminReviewCampaign</code>, <code>adminRefundCampaignRemainder</code></li>
+</ul>
+</div>
+<div class="card">
+<h4>Secrets</h4>
+<ul>
+  <li><code>STRIPE_SECRET_KEY</code>, <code>STRIPE_USE_TEST</code> (false = live)</li>
+  <li><code>STRIPE_SPONSORSHIP_WEBHOOK_SECRET</code>, <code>STRIPE_CONNECT_WEBHOOK_SECRET</code> (both <code>unset</code> until the webhooks exist)</li>
+  <li><code>ADMOB_CLIENT_ID</code>, <code>ADMOB_CLIENT_SECRET</code>, <code>ADMOB_REFRESH_TOKEN</code>, <code>ADMOB_PUBLISHER_ID</code> (<code>unset</code> until AdMob sign-in)</li>
+</ul>
+</div>
+</div>
+
+<!-- ───────────────────────────────────────────────────────────── -->
+<h2 id="changes">11. Change log</h2>
+<table>
+  <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>Dec 20, 2026</td><td>Added the “Start here” pointer to CPAdmin’s new Partner Program Overview page (needs attention, setup checklist with live status, routine).</td></tr>
+  <tr><td>Dec 20, 2026</td><td>First version: money in and out, the partner portal and how CPAdmin manages it, one-time setup with status, monthly checklist, troubleshooting. Shown inline in CPAdmin's Revenue &amp; Close, Payouts, Program Monitor and Program Settings pages.</td></tr>
+</table>
+
+</main>
+</div>
+<script>
+  // Inside CPAdmin's help panel (an iframe): compact layout, and links leave the panel properly.
+  if (window.self !== window.top || new URLSearchParams(location.search).has('embed')) {
+    document.documentElement.classList.add('embed');
+    for (const a of document.querySelectorAll('a[href]')) {
+      const h = a.getAttribute('href');
+      if (h.startsWith('#')) continue;
+      if (h.includes('cpadmin.cruisapalooza.com')) { a.target = '_top'; a.href = new URL(h).pathname; }
+      else a.target = '_blank';
+    }
+  }
+</script>
+</body>
+</html>

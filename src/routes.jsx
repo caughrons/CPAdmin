@@ -39,6 +39,17 @@ import FeedPosts from "@/pages/admin/manage/FeedPosts";
 import AdminMessages from "@/pages/admin/manage/AdminMessages";
 import AppVersions from "@/pages/admin/manage/AppVersions";
 import ReservedCpids from "@/pages/admin/manage/ReservedCpids";
+import ProgramPartners from "@/pages/admin/partnerProgram/Partners";
+import ProgramOverview from "@/pages/admin/partnerProgram/ProgramOverview";
+import ProgramAlerts from "@/pages/admin/partnerProgram/Alerts";
+import ProgramSettings from "@/pages/admin/partnerProgram/ProgramSettings";
+import ProgramMonitor from "@/pages/admin/partnerProgram/ProgramMonitor";
+import RevenueClose from "@/pages/admin/partnerProgram/RevenueClose";
+import ProgramPayouts from "@/pages/admin/partnerProgram/Payouts";
+import Sponsorship from "@/pages/admin/partnerProgram/Sponsorship";
+import CampaignNew from "@/pages/admin/partnerProgram/CampaignNew";
+import CampaignDetail from "@/pages/admin/partnerProgram/CampaignDetail";
+import PartnerDetail from "@/pages/admin/partnerProgram/PartnerDetail";
 
 import TestFirestoreQuery from "@/pages/admin/TestFirestoreQuery";
 import TileManagement from "@/pages/maps/TileManagement";
@@ -67,14 +78,40 @@ const routes = [
 
       { path: "test-firestore-query", element: <TestFirestoreQuery /> },
       {
+        path: "partner-program",
+        children: [
+          {
+            path: "",
+            element: <Navigate to="/partner-program/overview" replace />,
+          },
+          { path: "overview", element: <ProgramOverview /> },
+          { path: "partners", element: <ProgramPartners /> },
+          { path: "partners/:id", element: <PartnerDetail /> },
+          { path: "alerts", element: <ProgramAlerts /> },
+          { path: "settings", element: <ProgramSettings /> },
+          { path: "monitor", element: <ProgramMonitor /> },
+          { path: "revenue", element: <RevenueClose /> },
+          { path: "payouts", element: <ProgramPayouts /> },
+          { path: "sponsorship", element: <Sponsorship /> },
+          { path: "sponsorship/new", element: <CampaignNew /> },
+          { path: "sponsorship/:id", element: <CampaignDetail /> },
+        ],
+      },
+      {
         path: "manage",
         children: [
           { path: "", element: <Navigate to="/manage/users" replace /> },
           { path: "users", element: <Users /> },
           { path: "reserved-cpids", element: <ReservedCpids /> },
           { path: "communities", element: <Communities /> },
-          { path: "partners", element: <Navigate to="/manage/communities" replace /> },
-          { path: "sponsors", element: <Navigate to="/manage/communities" replace /> },
+          {
+            path: "partners",
+            element: <Navigate to="/manage/communities" replace />,
+          },
+          {
+            path: "sponsors",
+            element: <Navigate to="/manage/communities" replace />,
+          },
           { path: "ads", element: <Ads /> },
           { path: "feedback", element: <Feedback /> },
           { path: "spots", element: <Spots /> },

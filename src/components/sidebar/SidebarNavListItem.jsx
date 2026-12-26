@@ -116,13 +116,19 @@ const SidebarNavListItem = (props) => {
     );
   }
 
+  // An http(s) link leaves CPAdmin: open it in a new tab instead of routing.
+  const external = /^https?:\/\//.test(href ?? "");
   return (
     <React.Fragment>
       <Item
         depth={depth}
-        component={CustomRouterLink}
-        to={href}
-        activeclassname="active"
+        {...(external
+          ? { component: "a", href, target: "_blank", rel: "noopener" }
+          : {
+              component: CustomRouterLink,
+              to: href,
+              activeclassname: "active",
+            })}
       >
         {Icon && <Icon />}
         <Title depth={depth}>

@@ -8,10 +8,14 @@
   "license": "https://mui.com/store/license/",
   "scripts": {
     "start": "vite --port 3000",
+    "predev": "node scripts/sync-help.cjs",
     "dev": "vite --port 3000",
+    "prebuild": "node scripts/sync-help.cjs",
     "build": "vite build",
     "serve": "vite preview",
-    "lint": "eslint src --ext .js,.jsx --fix"
+    "lint": "eslint src --ext .js,.jsx --fix",
+    "dev:portal": "vite --config vite.portal.config.js --port 3001",
+    "build:portal": "vite build --config vite.portal.config.js"
   },
   "browserslist": [
     "> 0.5%",

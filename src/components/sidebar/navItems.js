@@ -19,6 +19,15 @@ import {
   Smartphone,
   Rss,
   AtSign,
+  Handshake,
+  AlertTriangle,
+  SlidersHorizontal,
+  Gauge,
+  Landmark,
+  Banknote,
+  BadgeDollarSign,
+  ExternalLink,
+  Compass,
 } from "lucide-react";
 
 const manageSection = [
@@ -138,6 +147,57 @@ const navItems = [
   {
     title: "Manage",
     pages: manageSection,
+  },
+  {
+    title: "Partner Program",
+    pages: [
+      {
+        href: "/partner-program/overview",
+        icon: Compass,
+        title: "Overview (start here)",
+      },
+      {
+        href: "/partner-program/partners",
+        icon: Handshake,
+        title: "Partners",
+      },
+      {
+        href: "/partner-program/monitor",
+        icon: Gauge,
+        title: "Program Monitor",
+      },
+      {
+        href: "/partner-program/revenue",
+        icon: Landmark,
+        title: "Revenue & Close",
+      },
+      {
+        href: "/partner-program/payouts",
+        icon: Banknote,
+        title: "Payouts & Statements",
+      },
+      {
+        href: "/partner-program/sponsorship",
+        icon: BadgeDollarSign,
+        title: "Sponsorship",
+      },
+      {
+        href: "/partner-program/alerts",
+        icon: AlertTriangle,
+        title: "Program Alerts",
+      },
+      {
+        href: "/partner-program/settings",
+        icon: SlidersHorizontal,
+        title: "Program Settings",
+      },
+      {
+        // Opens in a new tab (any http href does): the partners' own site.
+        href: "https://cruisapalooza-partners.web.app",
+        icon: ExternalLink,
+        title: "Partner portal ↗",
+      },
+    ],
   },
   {
     title: "System",

@@ -320,7 +320,9 @@ function CommunityTable({
                         variant="body2"
                         sx={{ fontFamily: "monospace" }}
                       >
-                        {group.ownerCpid || "—"}
+                        {group.ownerCpid
+                          ? `~${group.ownerCpid.replace(/^~/, "")}`
+                          : "—"}
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -974,7 +976,7 @@ function Communities() {
                 .join(", ") || "(no profile name)"}
             </strong>{" "}
             {confirmOfficial?.group?.ownerCpid ? (
-              <>({confirmOfficial.group.ownerCpid}) </>
+              <>(~{confirmOfficial.group.ownerCpid.replace(/^~/, "")}) </>
             ) : null}
             <code>{confirmOfficial?.group?.createdBy}</code>?
             <br />

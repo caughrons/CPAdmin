@@ -414,7 +414,7 @@ function DetailDrawer({ user, open, onClose, onAction }) {
         ) : (
           <Stack spacing={0.5} mt={0.5} mb={2}>
             <DetailRow label="Phone" value={detail?.profile?.phone} />
-            <DetailRow label="CPID" value={detail?.profile?.cpid} />
+            <DetailRow label="CPID" value={detail?.profile?.cpid ? `~${detail.profile.cpid}` : null} />
             <DetailRow label="MMSI" value={detail?.profile?.mmsi} />
           </Stack>
         )}

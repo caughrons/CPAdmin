@@ -5,8 +5,14 @@
   "targets": {
     "cruisapalooza-5779c": {
       "hosting": {
-        "cpadmin": ["cruisapalooza-5779c"]
+        "cpadmin": [
+          "cruisapalooza-5779c"
+        ],
+        "partners": [
+          "cruisapalooza-partners"
+        ]
       }
     }
-  }
+  },
+  "etags": {}
 }

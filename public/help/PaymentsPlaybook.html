@@ -115,7 +115,7 @@
 
 <h1>Payments Playbook</h1>
 <p class="lede">How money comes into CruisaPalooza from the Partner Program and sponsorship, and how it goes out to partners: every page involved, the one-time setup, the monthly routine and what to do when something's off.</p>
-<p class="meta">Last updated December 20, 2026. Kept current by Claude: ask “update the Payments Playbook” whenever something changes. Companion: <a href="SponsorshipPlaybook.html">Sponsorship Playbook</a> (selling and running ads). Design: <code>CruisaPalooza/docs/PARTNER_PROGRAM_PLAN.md</code>.</p>
+<p class="meta">Last updated December 30, 2026. Kept current by Claude: ask “update the Payments Playbook” whenever something changes. Companion: <a href="SponsorshipPlaybook.html">Sponsorship Playbook</a> (selling and running ads). Design: <code>CruisaPalooza/docs/PARTNER_PROGRAM_PLAN.md</code>.</p>
 
 <!-- ───────────────────────────────────────────────────────────── -->
 <div class="jump cp"><div><b class="to">Start here: CPAdmin → Partner Program → Overview</b>Not in CPAdmin often? Open the Overview page first. It lists what's waiting now (most urgent first), the one-time setup steps in order with their live status, and the weekly and monthly routine, each with a button to the page where you do it.</div><a class="btn" href="https://cpadmin.cruisapalooza.com/partner-program/overview">Open Overview</a></div>
@@ -133,7 +133,7 @@
 <h4>Money going out</h4>
 <ul>
   <li><b>Founding Partners:</b> their monthly share of AdMob revenue, milestone bonuses, and 25% of platform campaigns they sold.</li>
-  <li><b>Content Partners:</b> 20% of ads you sold in their community.</li>
+  <li><b>Content Partners:</b> 20% of ads you sold in their community, and (once switched on) their <a href="#content-ads">community ad earnings</a>.</li>
   <li><b>Refunds</b> of partner bookings, through Stripe.</li>
   <li>Paid after each <b>monthly close</b>, by <b>Stripe Connect</b> (from your Stripe balance) or by bank transfer you record.</li>
 </ul>
@@ -150,10 +150,11 @@
   <tr><td><b>CPAdmin → Payouts &amp; Statements</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>What's owed, Send by Stripe, Mark paid, statement PDFs, adjustments</td></tr>
   <tr><td><b>CPAdmin → Sponsorship</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Recording what sponsors paid, reviewing paid partner bookings, refunds</td></tr>
   <tr><td><b>CPAdmin → Program Monitor</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Founders' tier and share rate, bonus reserve, bonuses owed</td></tr>
-  <tr><td><b>CPAdmin → Program Settings</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Program month 1 (closes start there), timezone, partner agreement</td></tr>
+  <tr><td><b>CPAdmin → Program Settings</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Program month 1 (the founders' program starts there), timezone, partner agreement, community ad earnings</td></tr>
   <tr><td><b>CPAdmin → Partners</b> <span class="where cp">CPAdmin</span></td><td>You</td><td>Who can use the portal; each partner's payout method</td></tr>
   <tr><td><b>Partner portal</b> <span class="where portal">Partner portal</span></td><td>Content Partners</td><td>Booking and paying for ads in their community; setting up payouts; seeing their payouts</td></tr>
   <tr><td><b>App → menu → Founding Program</b> <span class="where app">App</span></td><td>Partners</td><td>Their earnings, bonuses and monthly statements; a button to the portal's Payouts page</td></tr>
+  <tr><td><b>App → menu → My Partner → Community ad earnings</b> <span class="where app">App</span></td><td>Content Partners</td><td>Whether they're earning, what it takes to start, this month's counted ads and estimate, carried balance, statements. Shown only while the feature is on and they can earn</td></tr>
   <tr><td><b>Stripe dashboard</b> (<a href="https://dashboard.stripe.com">dashboard.stripe.com</a>)</td><td>You</td><td>Incoming payments, your balance, adding funds, invoices, Connect accounts, webhooks, payouts to your bank</td></tr>
   <tr><td><b>Stripe Express dashboard</b></td><td>Partners</td><td>Their own payouts and tax forms (opened from the portal)</td></tr>
   <tr><td><b>AdMob</b> (<a href="https://apps.admob.com">apps.admob.com</a>)</td><td>You</td><td>The amount AdMob paid each month: Payments</td></tr>
@@ -196,12 +197,13 @@
 <table>
   <tr><th>Item</th><th>Why</th><th>How</th><th>Status</th></tr>
   <tr><td><b>Stripe account</b></td><td>Receives portal payments and sends payouts</td><td>Existing account (also used by the shop), live keys in Secret Manager</td><td><span class="tag ok">Done</span></td></tr>
-  <tr><td><b>Stripe Connect</b></td><td>Lets partners receive payouts and get tax forms</td><td>Stripe → <b>Connect</b> → get started as a platform; account type <b>Express</b>; fill in the platform profile; Settings → Connect → <b>Tax reporting</b>: turn on 1099s for connected accounts</td><td><span class="tag warn">Check</span></td></tr>
-  <tr><td><b>Sponsorship webhook</b></td><td>Marks portal bookings paid. Without it a partner's payment never confirms and the campaign stays “Awaiting payment”</td><td>Stripe → Developers → <b>Webhooks → Add endpoint</b>: <code>https://us-central1-cruisapalooza-5779c.cloudfunctions.net/sponsorshipStripeWebhook</code>, events <code>checkout.session.completed</code> and <code>checkout.session.expired</code>. Copy its signing secret, then <code>firebase functions:secrets:set STRIPE_SPONSORSHIP_WEBHOOK_SECRET</code> and redeploy <code>sponsorshipStripeWebhook</code></td><td><span class="tag bad">To do</span></td></tr>
-  <tr><td><b>Connect webhook</b></td><td>Updates each partner's payout setup status automatically</td><td>Endpoint <code>…/stripeConnectWebhook</code>, listening to <b>connected accounts</b>, event <code>account.updated</code>; secret <code>STRIPE_CONNECT_WEBHOOK_SECRET</code>; redeploy <code>stripeConnectWebhook</code></td><td><span class="tag bad">To do</span></td></tr>
-  <tr><td><b>Portal domain</b> partners.cruisapalooza.com</td><td>Stripe Checkout and Stripe onboarding return partners there</td><td>Firebase → Hosting → site <code>cruisapalooza-partners</code> → Add custom domain; add the DNS record in Cloudflare; Authentication → Settings → Authorized domains → add it</td><td><span class="tag bad">To do</span></td></tr>
-  <tr><td><b>AdMob reporting sign-in</b></td><td>Imports AdMob's daily estimates automatically (9:00 Pacific)</td><td>Enable the AdMob API, create a Desktop OAuth client, run <code>node scripts/admob-oauth-setup.cjs --client-id … --client-secret …</code>, set the four <code>ADMOB_*</code> secrets it prints, redeploy <code>admobDailyImport</code> and <code>adminRunAdmobImport</code>; set the program timezone to the one it prints. Until then, finalizing months by hand still works</td><td><span class="tag bad">To do</span></td></tr>
-  <tr><td><b>Program month 1</b> and <b>agreement</b></td><td>No month can close (so no payouts) before month 1; partners can't start without an agreement</td><td>CPAdmin → Program Settings</td><td><span class="tag bad">To do</span></td></tr>
+  <tr><td><b>Stripe Connect</b></td><td>Lets partners receive payouts and get tax forms</td><td>Stripe → <b>Connect</b> → get started as a platform; account type <b>Express</b>; fill in the platform profile. If the Connect page opens on <b>Overview</b> with no setup checklist, it's on. Tax forms: section <a href="#tax">6.7</a></td><td><span class="tag ok">Done</span> Dec 28: the test partner finished onboarding</td></tr>
+  <tr><td><b>Sponsorship webhook</b></td><td>Marks portal bookings paid. Without it a partner's payment never confirms and the campaign stays “Awaiting payment”</td><td>Stripe → Developers → <b>Webhooks → Add endpoint</b>: <code>https://us-central1-cruisapalooza-5779c.cloudfunctions.net/sponsorshipStripeWebhook</code>, events <code>checkout.session.completed</code> and <code>checkout.session.expired</code>. Copy its signing secret, then <code>firebase functions:secrets:set STRIPE_SPONSORSHIP_WEBHOOK_SECRET</code> and redeploy <code>sponsorshipStripeWebhook</code></td><td><span class="tag ok">Done</span> Dec 27: the $50 test booking confirmed itself</td></tr>
+  <tr><td><b>Connect webhook</b></td><td>Updates each partner's payout setup status automatically</td><td>Endpoint <code>…/stripeConnectWebhook</code>, listening to <b>connected accounts</b>, event <code>account.updated</code>; secret <code>STRIPE_CONNECT_WEBHOOK_SECRET</code>; redeploy <code>stripeConnectWebhook</code></td><td><span class="tag warn">Check</span> not needed for payouts: the status also refreshes whenever the partner opens the portal's Payouts page</td></tr>
+  <tr><td><b>Portal domain</b> partners.cruisapalooza.com</td><td>Stripe Checkout and Stripe onboarding return partners there</td><td>Firebase → Hosting → site <code>cruisapalooza-partners</code> → Add custom domain; add the DNS record in Cloudflare; Authentication → Settings → Authorized domains → add it</td><td><span class="tag ok">Done</span> Stripe Checkout and onboarding return there</td></tr>
+  <tr><td><b>AdMob reporting sign-in</b></td><td>Imports AdMob's daily estimates automatically (9:00 Pacific)</td><td>Enable the AdMob API, create a Desktop OAuth client, run <code>node scripts/admob-oauth-setup.cjs --client-id … --client-secret …</code>, set the four <code>ADMOB_*</code> secrets it prints, redeploy <code>admobDailyImport</code> and <code>adminRunAdmobImport</code>; set the program timezone to the one it prints. Until then, finalizing months by hand still works</td><td><span class="tag bad">To do</span> optional; no estimates have been imported yet</td></tr>
+  <tr><td><b>Program timezone</b></td><td>Months must line up with AdMob's</td><td>Program Settings → Program schedule. AdMob reports in <b>America/Detroit</b> (Eastern time; AdMob → Settings → Account information → Reporting time zone), so the program uses America/Detroit</td><td><span class="tag ok">Done</span> Dec 28</td></tr>
+  <tr><td><b>Program month 1</b> and <b>agreement</b></td><td>The founders' pool, bonuses and minimums start at month 1 (earlier months close for partner earnings only, section <a href="#close">6.2</a>); partners can't start without an agreement</td><td>CPAdmin → Program Settings. Seat the founders <b>before</b> setting month 1 (section <a href="#seating">8.1</a>)</td><td><span class="tag warn">Test</span> month 1 is December 2026 for the founder test and is cleared afterwards; the agreement is still a draft (lawyer review, then publish a final version)</td></tr>
 </table>
 
 <!-- ───────────────────────────────────────────────────────────── -->
@@ -240,24 +242,39 @@
 
 <h3 id="out-setup">6.1 Partner payout setup (once per partner) <span class="where portal">Partner portal</span></h3>
 <ol class="steps">
-  <li>The partner opens the portal → <b>Payouts → Set up payouts</b> (or in the app: menu → Founding Program → Open the Partner Portal).</li>
-  <li>Stripe's onboarding pages collect their identity, bank account and tax form (W-9). Stripe hosts these; CruisaPalooza never sees the details.</li>
-  <li>Back in the portal, the page shows their status and anything Stripe still needs (<b>Continue setup</b>).</li>
+  <li>The partner opens the portal → <b>Payouts</b> → <b>Set up payouts with Stripe</b>. From the app: menu → <b>My Partner → Sponsorships &amp; payouts</b>, or My Partner → Founding Program → <b>Open the Partner Portal</b>. They must be signed in as their partner account.</li>
+  <li>Stripe's onboarding pages collect, about 5 minutes:
+    <ul>
+      <li><b>Business type</b>: Individual / sole proprietor for most creators; Company if they're paid through an LLC or corporation</li>
+      <li>Legal name, date of birth, home address, mobile phone (a code is texted) and email</li>
+      <li><b>Tax ID</b>: SSN for an individual (sometimes the last 4 first), EIN for a company. This is their W-9 (W-8BEN outside the US)</li>
+      <li>Industry and a website or short description</li>
+      <li>A <b>bank account</b> (routing + account number) or a <b>debit card</b></li>
+      <li>Sometimes a photo of an ID, if Stripe can't verify them from the details</li>
+    </ul>
+    Stripe hosts all of it; CruisaPalooza never sees it. Stripe is in <b>live mode</b>, so even a test needs real details.</li>
+  <li>Back in the portal the chip shows <b>Not set up</b>, <b>Not finished</b> (<b>Continue with Stripe</b>), <b>Stripe needs more information</b> (with what's missing) or <b>Ready</b>. <b>Open my Stripe account</b> opens their own Stripe Express dashboard (payouts, bank, tax forms).</li>
+  <li>The same bank account can be on both your Stripe account and a partner's (e.g. your own test). Stripe generally allows it but may hold it for review; a debit card avoids that.</li>
   <li><span class="where cp">CPAdmin</span> Partners → the partner → Payouts card shows <b>Stripe</b> when it's ready; <b>Stripe (setup not finished)</b> until then; <b>Manual bank transfer</b> if they never started. Payouts &amp; Statements marks each payout “Stripe ready” or “pay by bank”.</li>
 </ol>
 
 <h3 id="close">6.2 Monthly close <span class="where cp">CPAdmin → Revenue &amp; Close</span></h3>
-<p>Months close in order, starting at program month 1. The card at the top says what's next.</p>
+<p>Months close in order. A month can only close after it has ended in the program timezone (America/Detroit), and only once it's finalized. The card at the top says what's next.</p>
+<p>A month before program month 1 (or any month while month 1 isn't set) closes for <b>partner earnings only</b>: sponsorship credits and <a href="#content-ads">community ad earnings</a>, with no founders' pool or reserve. The preview says “partner earnings only”.</p>
 <ol class="steps">
   <li><b>Finalize:</b> once AdMob has paid, click <b>Finalize</b> on the month and enter the amount AdMob paid (it shows the estimate and the difference). Optional note, e.g. an invalid-traffic deduction. A finalized month can be changed with a reason until it's closed.</li>
   <li><b>Close:</b> click <b>Review and close</b>. The preview shows AdMob revenue, sponsorship counted, the founders' pool and each founder's share, bonuses paid and newly earned, the bonus reserve, quarter results and alerts. Nothing is saved until you confirm.</li>
-  <li>Click <b>Close … and create payouts</b>. This writes the ledger, a statement per founder, and a payout per person owed (founders' share and bonuses; a separate “sponsorship” payout for any partner's sponsorship credits). <b>A closed month can never change.</b></li>
+  <li>Click <b>Close … and create payouts</b>. This writes the ledger, a statement per founder, and a payout per person owed (founders' share and bonuses; a separate “sponsorship” payout for any partner's sponsorship credits; a separate “community ads” payout for a Content Partner's <a href="#content-ads">ad earnings</a>). <b>A closed month can never change.</b></li>
 </ol>
 
 <h3 id="payouts">6.3 Paying <span class="where cp">CPAdmin → Payouts &amp; Statements</span></h3>
 <ol class="steps">
   <li>Check the top numbers: <b>Waiting to be paid</b> and <b>Ready to send by Stripe</b>.</li>
-  <li><span class="where cp">Stripe</span> <b>Fund your Stripe balance</b> if needed. Stripe transfers come from your Stripe balance, but AdMob pays your bank. Stripe → <b>Balances → Add funds</b> (from your bank; can take a few business days to become available). Partner bookings paid by card also sit in this balance.</li>
+  <li><span class="where cp">Stripe</span> <b>Fund your Stripe balance</b> if needed. Stripe transfers come from your Stripe balance, but AdMob pays your bank. Stripe → <b>Balances</b> → the <b>Payments balance</b> row → <b>Add funds</b> (not the <b>Business account</b>: transfers can't come from it). A top-up isn't shown as Pending in the balance; find it under <b>Balances → Top-ups</b> or in Transactions. It takes about 5 business days to become <b>Available</b>. Partner bookings paid by card also sit in this balance.
+    <ul>
+      <li>If <b>Revenue auto-transfer</b> is on, give it a <b>minimum balance</b> (currently $20) so it doesn't sweep the payout money to the Business account.</li>
+      <li>A refund leaves the original processing fee behind (the $50 test refund left −$1.75), so the balance can go slightly negative.</li>
+    </ul></li>
   <li><b>Send by Stripe</b> on one payout, or <b>Send N by Stripe</b> at the top for all ready ones. Each is marked paid with Stripe's transfer ID. Any that can't go (setup not finished, not enough balance) are listed as not sent.</li>
   <li>For the rest: send a <b>bank transfer</b> yourself, then <b>Mark paid</b> with the bank's reference number.</li>
   <li>Partners see each payout in the portal's Payouts page; Stripe pays it on to their bank on Stripe's schedule.</li>
@@ -268,6 +285,7 @@
   <li>Every closed month creates a statement for each founder: share, bonus paid, new bonus, payable, bonus still owed.</li>
   <li>You: Payouts &amp; Statements → <b>Statements</b> → <b>Open PDF</b> (made the first time it's opened).</li>
   <li>Founders: in the app, <b>menu → Founding Program → Monthly statements</b>.</li>
+  <li>Content Partners with <a href="#content-ads">community ad earnings</a> get their own statement (ads counted, value per 1,000, share, earned, carried, paid): in the app, <b>menu → My Partner → Community ad earnings</b>.</li>
 </ul>
 
 <h3 id="refunds">6.5 Refunds</h3>
@@ -282,11 +300,22 @@
 <h3 id="adjustments">6.6 Adjustments</h3>
 <p>Closed months never change. For anything learned later (AdMob invalid-traffic deductions, a correction, a double payment), Payouts &amp; Statements → <b>Add adjustment</b>: for a founder or the program as a whole, the month it relates to, the amount (negative reduces what's owed) and what it's for. It's recorded in the ledger with your name.</p>
 
+<h3 id="tax">6.7 Tax forms (1099s) <span class="where cp">Stripe → Connect → Tax forms</span></h3>
+<p>Set up Dec 28, 2026. Stripe files 1099-NEC forms for partners paid above the IRS threshold and delivers them in January. Have your accountant confirm the choices below before the first real filing.</p>
+<table>
+  <tr><th>Setting</th><th>Chosen</th><th>Why</th></tr>
+  <tr><td>Form type</td><td><b>1099-NEC</b></td><td>Partners are paid for services (nonemployee compensation)</td></tr>
+  <tr><td>Payment totals</td><td><b>Payouts only</b></td><td>Partners are paid by transfer from CruisaPalooza's balance; no customer pays through their account, so the two “fees” options don't apply. Payouts only reports what reached their bank. A transfer sent Dec 31 can land Jan 2 and count for the next year</td></tr>
+  <tr><td>Payer details</td><td>The corporation's legal name and <b>EIN</b> exactly as on the IRS EIN letter (CP 575 / 147C), and the address the IRS has for that EIN</td><td>A name/EIN mismatch gets the forms rejected. If the card shows your personal name, the Stripe account's business type is Individual: Settings → Business → Business details (or Stripe Support) to change it to the company. Update the IRS address with Form 8822-B</td></tr>
+  <tr><td>State filing</td><td><b>None</b> for now</td><td>Florida (where the company is incorporated) has no state income tax and no 1099 filing. Maryland needs its own state tax ID, which only exists if the company registers there; ask the accountant whether working from Maryland requires that, and add it here before January if so</td></tr>
+  <tr><td>Delivery</td><td><b>Electronic delivery through Stripe</b></td><td>Partners consent in Stripe and download the form from their Express dashboard; anyone who doesn't consent gets a mailed copy (Stripe may charge per form)</td></tr>
+</table>
+
 <!-- ───────────────────────────────────────────────────────────── -->
 <h2 id="calendar">7. Monthly checklist</h2>
 <table>
   <tr><th>When</th><th>Do</th><th>Where</th></tr>
-  <tr><td>Every few days</td><td>Program Alerts: AdMob import failures, campaigns to review. Sponsorship → Needs action</td><td>CPAdmin</td></tr>
+  <tr><td>Every few days</td><td>Program Alerts: AdMob import failures, campaigns to review, community ad spikes. Sponsorship → Needs action</td><td>CPAdmin</td></tr>
   <tr><td>As sponsors buy</td><td>Invoice them; enter the campaign</td><td>Stripe, CPAdmin</td></tr>
   <tr><td>As partners book</td><td>Review and approve within a day or two</td><td>CPAdmin</td></tr>
   <tr><td>~21st</td><td>AdMob pays last month: note the amount</td><td>AdMob → Payments</td></tr>
@@ -303,6 +332,29 @@
   <li>Part of each month goes to a <b>bonus reserve</b>. When monthly revenue stays at or above a milestone for 3 months in a row, every founder earns that milestone's bonus, paid from the reserve over the following months.</li>
   <li>A founder removed or winding down gets a 3-month wind-down of their share (100%, 75%, 50%).</li>
   <li>Program Monitor shows months closed, tier, reserve, bonuses earned/paid/owed and the quarter's average against its minimum.</li>
+  <li>Worked example, tier 0 with one founder: AdMob paid $100 → the founder's share is $6.00 (6%), $20.00 goes to the reserve (20%), CruisaPalooza keeps the rest.</li>
+</ul>
+
+<h3 id="seating">8.1 Seating founders and starting the program <span class="where cp">CPAdmin</span></h3>
+<ol class="steps">
+  <li>The partner is invited and has accepted the agreement in the app (status active).</li>
+  <li>Partners → the partner → <b>⋯ Partner actions → Seat as Founding Partner</b>, pick a seat (1–5). Their header shows “Founding · seat N”.</li>
+  <li>Within a minute the partner gets the partner role and the <b>Founding</b> badge. The badge shows next to their name on <b>Live Feed posts</b> (not on the profile page). They need to fully close and reopen the app; then <b>menu → My Partner → Founding Program</b> appears.</li>
+  <li>Only when every founder is seated: Program Settings → Program schedule → <b>Program month 1</b> = the month the program starts, publish with <b>Takes effect now</b>.</li>
+</ol>
+<div class="warn"><b>Set month 1 last.</b> Once it's set, an empty seat can only be filled to replace a removed founder (“The program has started: a seat can only be filled to replace a removed founder.”), and the 36-month growth period counts from it.</div>
+
+<h3 id="content-ads">8.2 Community ad earnings (Content Partners) <span class="where cp">CPAdmin → Program Settings</span></h3>
+<p><i>Deployed Dec 29, 2026 and <b>off</b> until switched on. Partners only earn from members on an app version with the counting (the first store release built from feature/content-ad-share), so switch it on once most people have that version.</i> Design: <code>CruisaPalooza/docs/CONTENT_PARTNER_AD_SHARE_PLAN.md</code>.</p>
+<ul>
+  <li><b>What it pays:</b> a share of the AdMob ads shown in a Content Partner's own community feed (opened on its own) to its members. Main-feed ads, sponsored (Ad Manager) ads, and ads seen by the owner, admins or moderators don't count. At most 50 counted ads per viewer, per community, per day.</li>
+  <li><b>Who earns:</b> active Content Partners once their 4-week average of posts to everyone reaches the minimum (3 a week). They stop when they go inactive. Seated founders don't earn it; a graduated founder can.</li>
+  <li><b>How much:</b> each counted ad is valued at the month's finalized AdMob revenue ÷ the ads AdMob reported; the partner gets 30% of that while the founding program runs, 50% after it graduates. Example: 12,000 ads at $2.50 per 1,000 = $30, the partner's share $9.00.</li>
+  <li><b>Who pays:</b> CruisaPalooza's share. The founders' pool and reserve don't change. The close refuses a rate that would cost more than CruisaPalooza keeps that month.</li>
+  <li><b>Payouts:</b> at the monthly close, as a “community ads” payout. Balances under $25 carry to the next month.</li>
+  <li><b>Switching it on:</b> Program Settings → <b>Community ad earnings</b> → On, publish with <b>Takes effect now</b>, at the start of a month. Before that: ship the app version that counts these ads, publish a new agreement version with the ad-share terms (Program Settings → Partner agreement) and check partners have accepted it. Earning doesn't check which version a partner accepted.</li>
+  <li><b>Where partners see it:</b> app → menu → My Partner → <b>Community ad earnings</b>, and a card on the portal's Home page. Both appear only while the feature is on and the partner can earn.</li>
+  <li><b>Holding a payout:</b> Partners → the partner → <b>⋯ → Hold community ad payouts</b> (reason required). Earnings keep counting and carry until released. A <b>Community ad spike</b> alert (a day at 3× the 28-day average, 500+ ads) is the usual reason to look.</li>
 </ul>
 
 <!-- ───────────────────────────────────────────────────────────── -->
@@ -314,9 +366,17 @@
   <tr><td>Send by Stripe: insufficient funds</td><td>Stripe balance too low</td><td>Add funds to your Stripe balance (Balances), or pay by bank and Mark paid</td></tr>
   <tr><td>Send by Stripe not offered</td><td>The partner hasn't finished Stripe setup</td><td>Ask them to finish Payouts → Set up payouts in the portal; or pay by bank</td></tr>
   <tr><td>Payout setup status looks stale</td><td>Connect webhook not set up</td><td>Section 4; meanwhile the status updates when the partner opens the portal's Payouts page</td></tr>
-  <tr><td>No “Close” button</td><td>The month isn't finalized, an earlier month isn't closed, or program month 1 isn't set</td><td>The Next step card on Revenue &amp; Close says which</td></tr>
+  <tr><td>No “Close” button</td><td>The month isn't finalized or an earlier month isn't closed</td><td>The Next step card on Revenue &amp; Close says which</td></tr>
   <tr><td>“Revenue changed since the preview. Preview again.”</td><td>The finalized amount changed after the preview opened</td><td>Close the dialog and Review and close again</td></tr>
   <tr><td>“AdMob import failed” alert</td><td>AdMob sign-in missing or expired</td><td>Section 4 (AdMob reporting sign-in); finalize by hand meanwhile</td></tr>
+  <tr><td>Seat as Founding Partner: “The program has started: a seat can only be filled to replace a removed founder.”</td><td>Program month 1 is already set</td><td>Only replacements can be seated now (section <a href="#seating">8.1</a>). For a test, the month is cleared afterwards</td></tr>
+  <tr><td>Close: “That month has not ended yet.”</td><td>The month isn't over in the program timezone</td><td>Close it on or after the 1st of the next month</td></tr>
+  <tr><td>Portal: Set up payouts gives an error (“You can only create new accounts if you've signed up for Connect”)</td><td>Connect not turned on, or its platform profile isn't finished</td><td>Stripe → Connect: finish any checklist on Overview</td></tr>
+  <tr><td>Stripe tax forms: payer shows a personal name</td><td>Stripe account set up as an Individual</td><td>Section <a href="#tax">6.7</a> (Payer details)</td></tr>
+  <tr><td>Added funds but the balance still shows $0</td><td>Top-ups aren't listed as Pending</td><td>Balances → Top-ups shows it; Available in about 5 business days</td></tr>
+  <tr><td>Close: “The content ad share (…) is more than CruisaPalooza's share this month (…)”</td><td>The community ad rate costs more than CruisaPalooza keeps after the founders' pool and reserve</td><td>Lower the rate in Program Settings → Community ad earnings (30% fits during the founding program), then Review and close again</td></tr>
+  <tr><td>A Content Partner can't find Community ad earnings in the app</td><td>The feature is off; they're a seated founder; they're not an active partner; or their app is older than the version with it</td><td>Partners → the partner shows their community ad status; ask them to update the app</td></tr>
+  <tr><td>A partner is earning but their community shows almost no counted ads</td><td>Their members are on an older app version, or most views are in the main feed (which doesn't count)</td><td>Expected; it grows as members update and open the community itself</td></tr>
   <tr><td>A closed month was wrong</td><td>Closed months can't change</td><td>Add an adjustment (6.6)</td></tr>
   <tr><td>Portal: “Sponsorship booking is for active Content Partners”</td><td>The account isn't an active partner, or it's your admin account</td><td>Partners page: invite them / they accept the agreement; admins can't book</td></tr>
   <tr><td>Portal: “Your partner community is not set yet”</td><td>No community ID on the partner, or it isn't a Content Partner community they own</td><td>Partners → Edit details (community ID); Manage → Communities</td></tr>
@@ -344,7 +404,8 @@
   <li>Portal wholesale: $5 per 1,000 impressions, at least 10,000</li>
   <li>Community Sponsor fee: visits × $5/1,000 + 25%, at least $50</li>
   <li>Founder wind-down: 100%, 75%, 50% over 3 closed months</li>
-  <li>Months close in order from program month 1; closed months never change</li>
+  <li>Community ad earnings: 30% of the ads' value during the founding program, 50% after; $25 minimum payout; at most 50 counted ads per viewer, per community, per day</li>
+  <li>Months close in order (before program month 1, for partner earnings only); closed months never change</li>
   <li>Currency: US dollars</li>
 </ul>
 </div>
@@ -353,6 +414,7 @@
 <ul>
   <li>Close: <code>adminFinalizeMonth</code>, <code>adminCloseMonth</code>; AdMob: <code>admobDailyImport</code> (9:00 Pacific), <code>adminRunAdmobImport</code></li>
   <li>Payouts: <code>adminSendPayout</code>, <code>adminSendPendingPayouts</code>, <code>adminMarkPayoutPaid</code>, <code>adminAddAdjustment</code>, <code>getStatementUrl</code></li>
+  <li>Community ad earnings: <code>getContentPartnerAdDashboard</code>, <code>adminSetContentAdHold</code>; counting runs in <code>reportSponsorEvents</code>, earning status in <code>partnerActivityDaily</code></li>
   <li>Connect: <code>createConnectOnboardingLink</code>, <code>getConnectStatus</code>, <code>createConnectDashboardLink</code>, <code>listMyPayouts</code>, <code>stripeConnectWebhook</code></li>
   <li>Portal payments: <code>createSponsorshipCheckout</code>, <code>sponsorshipStripeWebhook</code>; refunds: <code>adminReviewCampaign</code>, <code>adminRefundCampaignRemainder</code></li>
 </ul>
@@ -371,6 +433,9 @@
 <h2 id="changes">11. Change log</h2>
 <table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>Dec 30, 2026</td><td>Community ad earnings deployed (off). Removed “not deployed” notes; month 1 no longer described as blocking all closes; added the app page, switch-on order (app version, agreement acceptance), troubleshooting rows, rates and functions.</td></tr>
+  <tr><td>Dec 29, 2026</td><td>New section <a href="#content-ads">8.2 Community ad earnings</a> (Content Partner share of AdMob ads in their community feed; built, not deployed). Monthly close can run for partner earnings only before program month 1; new “community ads” payouts and statements.</td></tr>
+  <tr><td>Dec 28, 2026</td><td>Updated after the payout and founder setup tests: Stripe Connect on and the test partner's payout setup <b>Ready</b>; what Stripe's onboarding asks for; new section <a href="#tax">6.7 Tax forms</a> (1099-NEC, Payouts only, payer EIN, no state filing yet, electronic delivery); funding the <b>Payments balance</b> (not the Business account), top-ups, the auto-transfer minimum; program timezone America/Detroit to match AdMob; new section <a href="#seating">8.1</a> (seat founders before month 1; the badge shows on posts); setup statuses (sponsorship webhook and portal domain confirmed); new troubleshooting rows. Referral links were dropped: founders share the plain App Store link.</td></tr>
   <tr><td>Dec 20, 2026</td><td>Added the “Start here” pointer to CPAdmin’s new Partner Program Overview page (needs attention, setup checklist with live status, routine).</td></tr>
   <tr><td>Dec 20, 2026</td><td>First version: money in and out, the partner portal and how CPAdmin manages it, one-time setup with status, monthly checklist, troubleshooting. Shown inline in CPAdmin's Revenue &amp; Close, Payouts, Program Monitor and Program Settings pages.</td></tr>
 </table>

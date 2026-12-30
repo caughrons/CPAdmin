@@ -144,6 +144,11 @@ function CloseDialog({ month, names, onClose, onDone }) {
       .catch((e) => setError(errText(e)));
   }, [month]);
   const r = preview?.result;
+  const partnerOnly = preview?.mode === "partner_only";
+  const ads = preview?.contentAds ?? null;
+  const credits = Object.entries(preview?.credits ?? {}).filter(
+    ([, c]) => c.cents > 0
+  );
   const nameOf = (pid) => preview?.names?.[pid] ?? names[pid] ?? pid;
   const commit = async () => {
     setCommitting(true);
@@ -168,9 +173,20 @@ function CloseDialog({ month, names, onClose, onDone }) {
       <DialogTitle>
         Close {monthLabel(month)}
         {r ? ` · program month ${r.index}` : ""}
+        {partnerOnly ? " · partner earnings only" : ""}
       </DialogTitle>
       <DialogContent>
-        {!r && !error && <Loading />}
+        {!preview && !error && <Loading />}
+        {partnerOnly && (
+          <Stack spacing={6} mt={1}>
+            <Alert severity="info">
+              The Founding Growth Program hasn't started for this month, so this
+              close pays partner earnings only: sponsorship credits and
+              community ad earnings. Nothing is saved until you confirm.
+            </Alert>
+            <PartnerEarnings ads={ads} credits={credits} nameOf={nameOf} />
+          </Stack>
+        )}
         {error && (
           <Alert severity="error" sx={{ mb: 4 }}>
             {error}
@@ -266,6 +282,7 @@ function CloseDialog({ month, names, onClose, onDone }) {
                 ]}
               />
             </Box>
+            <PartnerEarnings ads={ads} credits={credits} nameOf={nameOf} />
             {r.milestonesQualified.map((m) => (
               <Alert key={m.thresholdCents} severity="success">
                 {money(m.thresholdCents)} milestone qualified:{" "}
@@ -304,7 +321,7 @@ function CloseDialog({ month, names, onClose, onDone }) {
         <Button
           variant="contained"
           onClick={commit}
-          disabled={!r || committing}
+          disabled={!preview || committing}
         >
           {committing ? (
             <CircularProgress size={18} color="inherit" />
@@ -314,6 +331,70 @@ function CloseDialog({ month, names, onClose, onDone }) {
         </Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+/** Sponsorship credits and community ad earnings in a close preview. */
+function PartnerEarnings({ ads, credits, nameOf }) {
+  const rows = (ads?.partners ?? []).filter(
+    (p) => p.earnedCents > 0 || p.carriedInCents > 0
+  );
+  if (rows.length === 0 && credits.length === 0) return null;
+  const perThousand = ads ? (ads.valuePerAdMicroCents * 1000) / 1e6 : 0;
+  return (
+    <>
+      {rows.length > 0 && (
+        <Box>
+          <Typography variant="subtitle1" fontWeight={600} mb={1}>
+            Community ad earnings
+          </Typography>
+          <Typography variant="body2" color="text.secondary" mb={2}>
+            {money(Math.floor(perThousand))} per 1,000 ads this month ·{" "}
+            {(ads.rateBps / 100).toFixed(ads.rateBps % 100 ? 2 : 0)}% share ·
+            paid from what CruisaPalooza keeps.
+          </Typography>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Partner</TableCell>
+                <TableCell align="right">Ads counted</TableCell>
+                <TableCell align="right">Earned</TableCell>
+                <TableCell align="right">Carried in</TableCell>
+                <TableCell align="right">Paid now</TableCell>
+                <TableCell align="right">Carried out</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((p) => (
+                <TableRow key={p.uid}>
+                  <TableCell>{nameOf(p.uid)}</TableCell>
+                  <TableCell align="right">
+                    {p.ads.toLocaleString("en-US")}
+                  </TableCell>
+                  <TableCell align="right">{money(p.earnedCents)}</TableCell>
+                  <TableCell align="right">{money(p.carriedInCents)}</TableCell>
+                  <TableCell align="right">
+                    <b>{money(p.payableCents)}</b>
+                  </TableCell>
+                  <TableCell align="right">{money(p.carryOutCents)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
+      )}
+      {credits.length > 0 && (
+        <Box>
+          <Typography variant="subtitle1" fontWeight={600} mb={2}>
+            Sponsorship credits
+          </Typography>
+          <Facts
+            dense
+            rows={credits.map(([pid, c]) => [nameOf(pid), money(c.cents)])}
+          />
+        </Box>
+      )}
+    </>
   );
 }
 
@@ -366,11 +447,16 @@ function RevenueClose() {
         .pop() ?? null,
     [months]
   );
-  const nextToClose = startMonth
-    ? lastClosed
-      ? monthAdd(lastClosed, 1)
-      : startMonth
-    : null;
+  const oldestMonth =
+    (months ?? [])
+      .map((m) => m.id)
+      .sort()
+      .shift() ?? null;
+  // Months close in order. Before month 1 is set (or before it), a close pays
+  // partner earnings only (sponsorship credits, community ads).
+  const nextToClose = lastClosed
+    ? monthAdd(lastClosed, 1)
+    : startMonth ?? oldestMonth;
   const rows = useMemo(() => {
     const byId = Object.fromEntries((months ?? []).map((m) => [m.id, m]));
     const ids = new Set((months ?? []).map((m) => m.id));
@@ -402,10 +488,10 @@ function RevenueClose() {
 
   // What to do next, in words, with the one button for it.
   let nextStep = null;
-  if (!startMonth) {
+  if (!startMonth && !next) {
     nextStep = {
       step: -1,
-      text: "The program hasn't started. Set program month 1 in Program Settings; months close in order from there.",
+      text: "The program hasn't started. Set program month 1 in Program Settings; months close in order from there. Until then, months with partner earnings can still be closed here.",
       action: (
         <Button
           component={RouterLink}
@@ -436,9 +522,11 @@ function RevenueClose() {
   } else if (next && next.status === "finalized") {
     nextStep = {
       step: 1,
-      text: `${monthLabel(
-        next.id
-      )} is finalized. Close it to calculate founder shares and create payouts.`,
+      text: `${monthLabel(next.id)} is finalized. Close it to ${
+        startMonth && next.id >= startMonth
+          ? "calculate founder shares and create payouts"
+          : "pay partner earnings (the founding program hasn't started for it)"
+      }.`,
       action: (
         <Button variant="contained" onClick={() => setClosing(next.id)}>
           Review and close {monthLabel(next.id)}
@@ -535,8 +623,10 @@ function RevenueClose() {
             title="Months"
             description={
               startMonth
-                ? `Program month 1 is ${monthLabel(startMonth)}.`
-                : undefined
+                ? `Program month 1 is ${monthLabel(
+                    startMonth
+                  )}. Earlier months close for partner earnings only.`
+                : "The founding program hasn't started. Months close for partner earnings only (sponsorship credits, community ads)."
             }
           >
             <Table>

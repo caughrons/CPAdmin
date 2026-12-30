@@ -215,6 +215,7 @@ function AdManagerSteps({ c, onLinked }) {
   const p = info.plan;
   const cr = info.creative ?? c.creative ?? {};
   const targeting = Object.entries(p.targeting ?? {});
+  const sponsorship = p.lineItemType === "SPONSORSHIP";
   const goal =
     p.goal.impressions != null
       ? `${p.goal.impressions.toLocaleString()} impressions`
@@ -246,87 +247,177 @@ function AdManagerSteps({ c, onLinked }) {
     >
       {step(
         "Create an order",
-        <Typography variant="body2">
-          In Ad Manager go to <b>Delivery → Orders → New order</b>. Advertiser:{" "}
-          <b>{c.sponsorName}</b>
-          <CopyButton value={c.sponsorName} label="Advertiser" /> (create it if
-          it's new).
-        </Typography>
+        <Stack spacing={1}>
+          <Typography variant="body2">
+            In Ad Manager go to <b>Delivery → Orders → New order</b>. Use a new
+            order for every campaign, never an existing one: ending another
+            campaign archives its order, which would stop this line item too.
+          </Typography>
+          <Typography variant="body2">
+            <b>Advertiser:</b> {c.sponsorName}
+            <CopyButton value={c.sponsorName} label="Advertiser" /> (create it
+            if it's new). <b>Name:</b> the line item name below works.
+          </Typography>
+          <Typography variant="body2">
+            Then click <b>New line item</b> and choose <b>Display (Standard)</b>
+            .
+          </Typography>
+        </Stack>
       )}
       {step(
-        "Add a line item with these settings",
-        <Card variant="outlined" sx={{ bgcolor: "grey.50" }}>
-          <CardContent sx={{ p: 4, "&:last-child": { pb: 4 } }}>
-            <Facts
-              dense
-              rows={[
+        "Fill in the line item, top to bottom",
+        <Stack spacing={3}>
+          <Typography variant="body2" color="text.secondary">
+            These follow the Ad Manager line item form in order. Leave anything
+            not listed at its default.
+          </Typography>
+          {[
+            [
+              "Top of the form",
+              [
+                ["Ad type", "Display (Standard)"],
                 ["Name", p.name, p.name],
                 [
-                  "Type",
-                  p.lineItemType === "SPONSORSHIP" ? "Sponsorship" : "Standard",
+                  "Line item type",
+                  sponsorship ? "Sponsorship (4)" : "Standard (6, 8, 10)",
                 ],
                 [
                   "Priority",
-                  p.lineItemType === "SPONSORSHIP"
-                    ? `${p.priority ?? 4} (the Sponsorship default)`
-                    : `${
+                  sponsorship
+                    ? `Priority value ${p.priority ?? 4}`
+                    : `Normal (priority value ${
                         p.priority ?? 8
-                      } (Normal, the Standard default). Keep every in-feed line item at ${
+                      }). Keep every in-feed line item at ${
                         p.priority ?? 8
                       } so sponsors share the slot.`,
                 ],
+                ["Expected creatives", `Add sizes → ${p.size}`, p.size],
+              ],
+            ],
+            [
+              "Delivery settings",
+              [
                 [
-                  "Ad unit",
-                  AD_UNIT[p.adUnit]?.text ?? p.adUnit,
-                  AD_UNIT[p.adUnit]?.code,
+                  "Start time",
+                  `${fmtDay(
+                    p.startDate
+                  )}, 12:00 AM. If Ad Manager says “Start date is in the past”, choose Immediately.`,
                 ],
-                ["Expected creative size", p.size.replace("x", "×")],
+                ["End time", `${fmtDay(p.endDate)}, 11:59 PM`],
+                sponsorship
+                  ? [
+                      "Quantity",
+                      `${p.goal.sharePct} (% of impressions)`,
+                      p.goal.sharePct,
+                    ]
+                  : ["Quantity", goal, p.goal.impressions ?? undefined],
+                ["Event", "Impressions"],
+                ["Rate", "$0 USD CPM (the sponsor paid outside Ad Manager)"],
+              ],
+            ],
+            [
+              "Adjust delivery",
+              [
                 [
-                  "Key-value targeting",
-                  targeting.length
-                    ? targeting.map(([k, v]) => `${k} is ${v}`).join("; ")
-                    : "None (whole app)",
-                  targeting.length ? targeting[0][1] : undefined,
-                ],
-                ["Goal", goal, p.goal.impressions ?? undefined],
-                ["Start date", fmtDay(p.startDate)],
-                ["End date", fmtDay(p.endDate)],
-                [
-                  "Deliver",
-                  p.delivery === "evenly" ? "Evenly" : "As fast as possible",
+                  "Deliver impressions",
+                  `${
+                    p.delivery === "evenly" ? "Evenly" : "As fast as possible"
+                  } (Ad Manager defaults to Frontloaded, so change it)`,
                 ],
                 [
                   "Frequency cap",
-                  `${p.frequencyCapPerDay} impressions per user per day`,
+                  sponsorship
+                    ? "Leave empty: no cap. The sponsor bought the whole month's banner."
+                    : p.frequencyCapPerHour
+                    ? `Click Set per user frequency cap → ${p.frequencyCapPerDay} impressions per 1 days. Add a second cap → ${p.frequencyCapPerHour} impressions per 1 hours.`
+                    : `Click Set per user frequency cap → ${p.frequencyCapPerDay} impressions per 1 days`,
                 ],
-                ["Rate", "$0.00 CPM (paid outside Ad Manager)"],
-              ]}
-            />
-          </CardContent>
-        </Card>
+              ],
+            ],
+            [
+              "Add targeting",
+              [
+                [
+                  "Inventory → Ad units",
+                  `Click Inventory → Ad units, remove Run of network, search for ${
+                    AD_UNIT[p.adUnit]?.text ?? p.adUnit
+                  } and click Include. Until it's included the panel says “No inventory”.`,
+                  AD_UNIT[p.adUnit]?.code,
+                ],
+                [
+                  "Custom targeting",
+                  targeting.length
+                    ? `${targeting
+                        .map(
+                          ([k, v]) =>
+                            `${
+                              k === "cp_community"
+                                ? "CP community (cp_community)"
+                                : k
+                            } is any of ${v}`
+                        )
+                        .join(
+                          "; "
+                        )}. Ad Manager asks to create the value the first time a community is used: accept it.`
+                    : "None (whole app)",
+                  targeting.length ? targeting[0][1] : undefined,
+                ],
+              ],
+            ],
+          ].map(([title, rows]) => (
+            <Card key={title} variant="outlined" sx={{ bgcolor: "grey.50" }}>
+              <CardContent sx={{ p: 4, "&:last-child": { pb: 4 } }}>
+                <Typography variant="overline" color="text.secondary">
+                  {title}
+                </Typography>
+                <Facts dense rows={rows} />
+              </CardContent>
+            </Card>
+          ))}
+          <Typography variant="body2">
+            Before saving, check the targeting summary reads{" "}
+            <b>
+              Inventory (1)
+              {targeting.length ? " and Custom targeting (1)" : ""}
+            </b>
+            . Then click <b>Save</b>.
+          </Typography>
+        </Stack>
       )}
       {step(
         "Add the creative",
         <Stack spacing={3}>
           <Typography variant="body2">
             {cr.format === "tag"
-              ? "New creative → Third party, then paste the ad tag."
-              : `New creative → Image, ${p.size.replace(
+              ? "On the saved line item, add a new creative → Third party, then paste the ad tag."
+              : `On the saved line item, add a new creative → Image. Upload the ${p.size.replace(
                   "x",
                   "×"
-                )}. Upload the image and set the click-through URL.`}
+                )} file below: Ad Manager only accepts exactly that size, and rejects the partner's double-size original (“The size of the uploaded asset doesn't match”). Paste the click-through URL and save.`}
           </Typography>
           <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
+            {cr.format === "image" && info.adManagerImage && (
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<Download size={14} />}
+                href={info.adManagerImage.dataUrl}
+                download={info.adManagerImage.fileName}
+              >
+                Download {info.adManagerImage.width}×
+                {info.adManagerImage.height} image
+              </Button>
+            )}
             {cr.format === "image" && cr.imageUrl && (
               <Button
                 size="small"
-                variant="outlined"
+                variant={info.adManagerImage ? "text" : "outlined"}
                 startIcon={<Download size={14} />}
                 href={cr.imageUrl}
                 target="_blank"
                 rel="noopener"
               >
-                Download image
+                {info.adManagerImage ? "Partner's original" : "Download image"}
               </Button>
             )}
             {cr.format === "tag" && (
@@ -347,16 +438,25 @@ function AdManagerSteps({ c, onLinked }) {
       )}
       {step(
         "Approve the order in Ad Manager",
-        <Typography variant="body2">
-          New orders start as Draft. Open the order and click <b>Approve</b>.
-        </Typography>
+        <Stack spacing={1}>
+          <Typography variant="body2">
+            New orders start as Draft and never serve. Open the order and click{" "}
+            <b>Approve</b>.
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            “Overbooked: there's not enough inventory…” is a forecast warning
+            (new targeting has no traffic history). Click Continue.
+          </Typography>
+        </Stack>
       )}
       {step(
         "Link the line item here",
         <Stack spacing={2}>
           <Typography variant="body2">
-            Paste the line item's ID (the number in its page address). The
-            campaign goes live, and delivery syncs every hour.
+            Open the <b>line item</b> (not the order) and copy the number after{" "}
+            <b>line_item_id=</b> in its address, or paste the whole address. The
+            number after order_id= is the order and won't work. The campaign
+            goes live, and delivery syncs every hour.
           </Typography>
           <Stack
             direction={{ xs: "column", sm: "row" }}

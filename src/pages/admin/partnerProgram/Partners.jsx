@@ -1,5 +1,5 @@
-// Partners: founding seats at a glance, every partner with filters, and
-// referral links. A partner opens on their own page (PartnerDetail).
+// Partners: founding seats at a glance and every partner with filters.
+// A partner opens on their own page (PartnerDetail).
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
@@ -10,7 +10,6 @@ import {
 } from "react-router-dom";
 import {
   Alert,
-  Box,
   Button,
   Card,
   CardContent,
@@ -18,13 +17,11 @@ import {
   InputAdornment,
   Link,
   Stack,
-  Tab,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
-  Tabs,
   TextField,
   Typography,
 } from "@mui/material";
@@ -32,11 +29,9 @@ import { Plus, RefreshCw, Search } from "lucide-react";
 
 import {
   listPartners,
-  listReferralLinks,
   runYoutubeActivity,
 } from "@/services/partnerProgramAdmin";
 import {
-  CopyButton,
   EmptyState,
   FilterChips,
   Loading,
@@ -160,9 +155,7 @@ function SeatTile({ s, started, onFill }) {
 function Partners() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "links" ? 1 : 0;
   const [data, setData] = useState(null);
-  const [links, setLinks] = useState([]);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [query, setQuery] = useState("");
@@ -174,9 +167,7 @@ function Partners() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [res, l] = await Promise.all([listPartners(), listReferralLinks()]);
-      setData(res);
-      setLinks(l.links ?? []);
+      setData(await listPartners());
     } catch (e) {
       setError(errText(e));
     }
@@ -343,312 +334,251 @@ function Partners() {
             </Grid>
           </Section>
 
-          <Tabs
-            value={tab}
-            onChange={(_, v) => setParams(v ? { tab: "links" } : {})}
-            sx={{ mb: 6, borderBottom: 1, borderColor: "divider" }}
-          >
-            <Tab label={`Partners (${counts.all})`} />
-            <Tab label={`Referral links (${links.length})`} />
-          </Tabs>
-
-          {tab === 0 && (
-            <>
-              <Stack
-                direction={{ xs: "column", md: "row" }}
-                spacing={3}
-                justifyContent="space-between"
-                alignItems={{ md: "center" }}
-                mb={4}
-              >
-                <FilterChips
-                  options={FILTERS.filter(
-                    (f) =>
-                      counts[f.value] > 0 ||
-                      f.value === "all" ||
-                      f.value === filter
-                  ).map((f) => ({
-                    value: f.value,
-                    label: f.label,
-                    count: counts[f.value],
-                  }))}
-                  value={filter}
-                  onChange={(v) =>
-                    setParams(v === "all" ? {} : { filter: v }, {
-                      replace: true,
-                    })
+          <>
+            <Stack
+              direction={{ xs: "column", md: "row" }}
+              spacing={3}
+              justifyContent="space-between"
+              alignItems={{ md: "center" }}
+              mb={4}
+            >
+              <FilterChips
+                options={FILTERS.filter(
+                  (f) =>
+                    counts[f.value] > 0 ||
+                    f.value === "all" ||
+                    f.value === filter
+                ).map((f) => ({
+                  value: f.value,
+                  label: f.label,
+                  count: counts[f.value],
+                }))}
+                value={filter}
+                onChange={(v) =>
+                  setParams(v === "all" ? {} : { filter: v }, {
+                    replace: true,
+                  })
+                }
+              />
+              <TextField
+                size="small"
+                placeholder="Search name or CP ID"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                sx={{ minWidth: 260 }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Search size={16} />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Stack>
+            <Card variant="outlined" sx={{ overflowX: "auto", mb: 6 }}>
+              {shown.length === 0 ? (
+                <EmptyState
+                  title={
+                    partners.length === 0
+                      ? "No partners yet"
+                      : "No partners match"
+                  }
+                  body={
+                    partners.length === 0
+                      ? "Invite a Content Partner with their CP ID."
+                      : "Try another filter or search."
+                  }
+                  action={
+                    partners.length === 0 ? (
+                      <Button
+                        variant="contained"
+                        onClick={() => setInviting({})}
+                      >
+                        Invite partner
+                      </Button>
+                    ) : null
                   }
                 />
-                <TextField
-                  size="small"
-                  placeholder="Search name or CP ID"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  sx={{ minWidth: 260 }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Search size={16} />
-                      </InputAdornment>
-                    ),
-                  }}
-                />
-              </Stack>
-              <Card variant="outlined" sx={{ overflowX: "auto", mb: 6 }}>
-                {shown.length === 0 ? (
-                  <EmptyState
-                    title={
-                      partners.length === 0
-                        ? "No partners yet"
-                        : "No partners match"
-                    }
-                    body={
-                      partners.length === 0
-                        ? "Invite a Content Partner with their CP ID."
-                        : "Try another filter or search."
-                    }
-                    action={
-                      partners.length === 0 ? (
-                        <Button
-                          variant="contained"
-                          onClick={() => setInviting({})}
-                        >
-                          Invite partner
-                        </Button>
-                      ) : null
-                    }
-                  />
-                ) : (
-                  <Table>
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Partner</TableCell>
-                        <TableCell>Type</TableCell>
-                        <TableCell>Status</TableCell>
-                        <TableCell>Agreement</TableCell>
-                        <TableCell align="right">Posts a week</TableCell>
-                        <TableCell>Last post to everyone</TableCell>
-                        <TableCell>Payouts</TableCell>
-                        <TableCell />
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {shown.map((p) => {
-                        const st = STATUS[p.status] ?? {
-                          label: p.status,
-                          tone: "default",
-                        };
-                        const avg = p.activity?.averagePerWeek;
-                        const low =
-                          p.status === "active" &&
-                          avg != null &&
-                          avg < minPerWeek;
-                        const open = () =>
-                          navigate(`/partner-program/partners/${p.id}`);
-                        return (
-                          <TableRow
-                            key={p.id}
-                            hover
-                            tabIndex={0}
-                            sx={{ cursor: "pointer" }}
-                            onClick={open}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") open();
-                            }}
-                          >
-                            <TableCell>
-                              <Typography variant="body2" fontWeight={600}>
-                                {partnerName(p)}
-                              </Typography>
-                              {p.cpid && (
-                                <Typography
-                                  variant="caption"
-                                  color="text.secondary"
-                                >
-                                  ~{p.cpid}
-                                </Typography>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {p.founding
-                                ? `Founding · seat ${p.founding.seat}${
-                                    p.founding.status !== "active"
-                                      ? ` (${p.founding.status.replace(
-                                          "_",
-                                          " "
-                                        )})`
-                                      : ""
-                                  }`
-                                : "Content"}
-                            </TableCell>
-                            <TableCell>
-                              <StatusChip label={st.label} tone={st.tone} />
-                            </TableCell>
-                            <TableCell>
-                              {p.agreement ? (
-                                `Accepted ${dateLabel(p.agreement.acceptedAt)}`
-                              ) : p.status === "invited" ? (
-                                <Typography variant="body2" color="info.main">
-                                  {inviteSentText(p)}
-                                </Typography>
-                              ) : (
-                                <Typography
-                                  variant="body2"
-                                  color="text.secondary"
-                                >
-                                  Not yet
-                                </Typography>
-                              )}
-                            </TableCell>
-                            <TableCell align="right">
-                              <Typography
-                                variant="body2"
-                                color={low ? "warning.main" : "text.primary"}
-                                fontWeight={low ? 600 : 400}
-                              >
-                                {avg ?? "—"}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>
-                              {p.activity?.lastBroadcastDay
-                                ? `${dateLabel(
-                                    `${p.activity.lastBroadcastDay}T12:00:00`
-                                  )}`
-                                : "—"}
-                            </TableCell>
-                            <TableCell>
-                              {p.payout?.connectStatus === "enabled"
-                                ? "Stripe"
-                                : p.payout?.connectStatus
-                                ? "Stripe (unfinished)"
-                                : "Manual"}
-                            </TableCell>
-                            <TableCell
-                              align="right"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <MoreMenu
-                                size="small"
-                                items={[
-                                  !p.founding &&
-                                    p.status !== "removed" && {
-                                      label: "Seat as Founding Partner",
-                                      onClick: () => setSeatFor({ partner: p }),
-                                    },
-                                  ...statusActions(p).map((a) => ({
-                                    label: ACTIONS[a].label,
-                                    danger: ACTIONS[a].danger,
-                                    onClick: () =>
-                                      setAction({ partner: p, action: a }),
-                                  })),
-                                  {
-                                    label: "Erase (test accounts)",
-                                    danger: true,
-                                    separated: true,
-                                    onClick: () => setEraseFor(p),
-                                  },
-                                ]}
-                              />
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                )}
-              </Card>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                display="block"
-                mt={-4}
-                mb={6}
-              >
-                Posts a week: 4-week average of posts sent to everyone. The
-                minimum is {minPerWeek}; below it is shown in orange.
-              </Typography>
-
-              {data.legacy?.length > 0 && (
-                <Section
-                  title="Partner accounts not in the program yet"
-                  description="These accounts had the partner role before the program existed. Adding them keeps their role and asks them to accept the agreement."
-                >
-                  <Table size="small">
-                    <TableBody>
-                      {data.legacy.map((u) => (
-                        <TableRow key={u.uid}>
-                          <TableCell>
-                            {u.displayName ?? u.email ?? u.uid}
-                            {u.cpid ? ` · ~${u.cpid}` : ""}
-                          </TableCell>
-                          <TableCell align="right">
-                            <Button
-                              size="small"
-                              onClick={() =>
-                                setInviting({ uid: u.uid, cpid: u.cpid })
-                              }
-                            >
-                              Add to program
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </Section>
-              )}
-            </>
-          )}
-
-          {tab === 1 && (
-            <Section
-              title="Referral links"
-              description="Each link credits sign-ups to a partner. Create one from the partner's page."
-            >
-              {links.length === 0 ? (
-                <EmptyState title="No referral links yet" />
               ) : (
                 <Table>
                   <TableHead>
                     <TableRow>
-                      <TableCell>Link</TableCell>
                       <TableCell>Partner</TableCell>
-                      <TableCell align="right">Visits</TableCell>
-                      <TableCell align="right">Sign-ups</TableCell>
+                      <TableCell>Type</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell>Agreement</TableCell>
+                      <TableCell align="right">Posts a week</TableCell>
+                      <TableCell>Last post to everyone</TableCell>
+                      <TableCell>Payouts</TableCell>
+                      <TableCell />
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {links.map((l) => (
-                      <TableRow key={l.code}>
-                        <TableCell>
-                          <Box display="flex" alignItems="center" gap={1}>
-                            {l.url}
-                            <CopyButton value={l.url} label="link" />
-                          </Box>
-                        </TableCell>
-                        <TableCell>
-                          <Link
-                            component={RouterLink}
-                            to={`/partner-program/partners/${l.partnerId}`}
+                    {shown.map((p) => {
+                      const st = STATUS[p.status] ?? {
+                        label: p.status,
+                        tone: "default",
+                      };
+                      const avg = p.activity?.averagePerWeek;
+                      const low =
+                        p.status === "active" &&
+                        avg != null &&
+                        avg < minPerWeek;
+                      const open = () =>
+                        navigate(`/partner-program/partners/${p.id}`);
+                      return (
+                        <TableRow
+                          key={p.id}
+                          hover
+                          tabIndex={0}
+                          sx={{ cursor: "pointer" }}
+                          onClick={open}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") open();
+                          }}
+                        >
+                          <TableCell>
+                            <Typography variant="body2" fontWeight={600}>
+                              {partnerName(p)}
+                            </Typography>
+                            {p.cpid && (
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                              >
+                                ~{p.cpid}
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {p.founding
+                              ? `Founding · seat ${p.founding.seat}${
+                                  p.founding.status !== "active"
+                                    ? ` (${p.founding.status.replace(
+                                        "_",
+                                        " "
+                                      )})`
+                                    : ""
+                                }`
+                              : "Content"}
+                          </TableCell>
+                          <TableCell>
+                            <StatusChip label={st.label} tone={st.tone} />
+                          </TableCell>
+                          <TableCell>
+                            {p.agreement ? (
+                              `Accepted ${dateLabel(p.agreement.acceptedAt)}`
+                            ) : p.status === "invited" ? (
+                              <Typography variant="body2" color="info.main">
+                                {inviteSentText(p)}
+                              </Typography>
+                            ) : (
+                              <Typography
+                                variant="body2"
+                                color="text.secondary"
+                              >
+                                Not yet
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell align="right">
+                            <Typography
+                              variant="body2"
+                              color={low ? "warning.main" : "text.primary"}
+                              fontWeight={low ? 600 : 400}
+                            >
+                              {avg ?? "—"}
+                            </Typography>
+                          </TableCell>
+                          <TableCell>
+                            {p.activity?.lastBroadcastDay
+                              ? `${dateLabel(
+                                  `${p.activity.lastBroadcastDay}T12:00:00`
+                                )}`
+                              : "—"}
+                          </TableCell>
+                          <TableCell>
+                            {p.payout?.connectStatus === "enabled"
+                              ? "Stripe"
+                              : p.payout?.connectStatus
+                              ? "Stripe (unfinished)"
+                              : "Manual"}
+                          </TableCell>
+                          <TableCell
+                            align="right"
+                            onClick={(e) => e.stopPropagation()}
                           >
-                            {partnerName(
-                              partners.find((p) => p.id === l.partnerId)
-                            ) || l.partnerId}
-                          </Link>
+                            <MoreMenu
+                              size="small"
+                              items={[
+                                !p.founding &&
+                                  p.status !== "removed" && {
+                                    label: "Seat as Founding Partner",
+                                    onClick: () => setSeatFor({ partner: p }),
+                                  },
+                                ...statusActions(p).map((a) => ({
+                                  label: ACTIONS[a].label,
+                                  danger: ACTIONS[a].danger,
+                                  onClick: () =>
+                                    setAction({ partner: p, action: a }),
+                                })),
+                                {
+                                  label: "Erase (test accounts)",
+                                  danger: true,
+                                  separated: true,
+                                  onClick: () => setEraseFor(p),
+                                },
+                              ]}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </Card>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              display="block"
+              mt={-4}
+              mb={6}
+            >
+              Posts a week: 4-week average of posts sent to everyone. The
+              minimum is {minPerWeek}; below it is shown in orange.
+            </Typography>
+
+            {data.legacy?.length > 0 && (
+              <Section
+                title="Partner accounts not in the program yet"
+                description="These accounts had the partner role before the program existed. Adding them keeps their role and asks them to accept the agreement."
+              >
+                <Table size="small">
+                  <TableBody>
+                    {data.legacy.map((u) => (
+                      <TableRow key={u.uid}>
+                        <TableCell>
+                          {u.displayName ?? u.email ?? u.uid}
+                          {u.cpid ? ` · ~${u.cpid}` : ""}
                         </TableCell>
                         <TableCell align="right">
-                          {Number(l.visits ?? 0).toLocaleString()}
-                        </TableCell>
-                        <TableCell align="right">
-                          {Number(l.signups ?? 0).toLocaleString()}
+                          <Button
+                            size="small"
+                            onClick={() =>
+                              setInviting({ uid: u.uid, cpid: u.cpid })
+                            }
+                          >
+                            Add to program
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              )}
-            </Section>
-          )}
+              </Section>
+            )}
+          </>
         </>
       )}
 

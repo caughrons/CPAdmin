@@ -117,7 +117,7 @@
 
 <h1>Sponsorship Playbook</h1>
 <p class="lede">The master reference for selling and running sponsored ads in CruisaPalooza: every combination of who sold it and what was sold, from the first conversation with a sponsor to the money at month end. Follow it step by step.</p>
-<p class="meta">Last updated December 20, 2026. Kept current by Claude: ask “update the Sponsorship Playbook” whenever something changes. Source of truth for the design: <code>CruisaPalooza/docs/PARTNER_PROGRAM_PLAN.md</code> (sections 7 and 7.11–7.12).</p>
+<p class="meta">Last updated December 30, 2026. Kept current by Claude: ask “update the Sponsorship Playbook” whenever something changes. Source of truth for the design: <code>CruisaPalooza/docs/PARTNER_PROGRAM_PLAN.md</code> (sections 7 and 7.11–7.12).</p>
 
 <!-- ───────────────────────────────────────────────────────────── -->
 <div class="jump cp"><div><b class="to">Start here: CPAdmin → Partner Program → Overview</b>Not in CPAdmin often? Open the Overview page first. It lists what's waiting now (most urgent first), the one-time setup steps in order with their live status, and the weekly and monthly routine, each with a button to the page where you do it.</div><a class="btn" href="https://cpadmin.cruisapalooza.com/partner-program/overview">Open Overview</a></div>
@@ -161,7 +161,7 @@
   <tr><td>E</td><td>A <b>Content Partner</b> sold <b>in-house ads</b> in their own community</td><td>The partner, portal</td><td>The partner, by card, at the wholesale price ($5 per 1,000, at least 10,000 = $50)</td><td>You keep the wholesale price; the partner keeps whatever they charged the sponsor above it</td><td><a href="#portal">5</a> → <a href="#gam">6</a> → <a href="#golive">7</a></td></tr>
   <tr><td>F</td><td>A <b>Content Partner</b> sold a <b>Community Sponsor month</b> in their own community</td><td>The partner, portal</td><td>The partner, by card, the community's monthly fee (at least $50)</td><td>Same as E</td><td><a href="#portal">5</a> → <a href="#gam">6</a> → <a href="#golive">7</a></td></tr>
 </table>
-<div class="warn"><b>Paths E and F aren't usable yet.</b> The portal's card payments need the Stripe webhook and the <code>partners.cruisapalooza.com</code> address set up first. See <a href="#open">Still to do</a>. Paths A–D work now.</div>
+<div class="ok">All six paths work. The portal's card payments (paths E and F) were confirmed end to end on Dec 27–28, 2026.</div>
 
 <!-- ───────────────────────────────────────────────────────────── -->
 <h2 id="collect">3. What to get from the sponsor</h2>
@@ -197,7 +197,7 @@
   <li>Check the <b>Summary</b> on the right: price per 1,000, partner share, what CruisaPalooza keeps.</li>
   <li>Click <b>Create campaign</b>. It's approved straight away (no review for campaigns you enter) and opens on its own page with the Ad Manager steps. Continue at <a href="#gam">6. Set it up in Ad Manager</a>.</li>
 </ol>
-<div class="note">If you leave the page with something typed, CPAdmin asks before discarding it. If a field is wrong, Create shows a count at the top and the message under each field.</div>
+<div class="note">The grey examples inside fields (such as “Annapolis Sailing School”) are only hints. The campaign is listed under the <b>Sponsor name</b> you type. If you leave the page with something typed, CPAdmin asks before discarding it. If a field is wrong, Create shows a count at the top and the message under each field.</div>
 <div class="jump gam"><div><b class="to">→ Next: switch to Google Ad Manager</b>Open Ad Manager in a new tab and keep CPAdmin on the campaign page: its step 2 lists every value to copy. Continue at <a href="#gam-order">6.1 Advertiser and order</a>.</div><a class="btn" href="https://admanager.google.com/23412713644" target="_blank" rel="noopener">Open Ad Manager ↗</a></div>
 
 <h3 id="new-platform">Platform campaign (paths A and B)</h3>
@@ -207,8 +207,8 @@
   <tr><td rowspan="2">2. Sponsor</td><td>Sponsor name</td><td>The business name</td></tr>
   <tr><td>Category</td><td>Pick from the list or type one</td></tr>
   <tr><td rowspan="4">3. Delivery and price</td><td>Impressions sold</td><td>Total impressions bought, e.g. 100,000</td></tr>
-  <tr><td>First day / Last day</td><td>Type MM/DD/YYYY or pick from the calendar. Delivery is spread evenly from the first day through the end of the last day (Pacific time).</td></tr>
-  <tr><td>Amount the sponsor paid</td><td>In US dollars, before any partner share. More than $0 (use 1 for a test).</td></tr>
+  <tr><td>First day / Last day</td><td>Type MM/DD/YYYY or pick from the calendar. Delivery is spread evenly from the first day through the end of the last day, in your computer's time zone.</td></tr>
+  <tr><td>Amount the sponsor paid</td><td>In US dollars, before any partner share. More than $0. For a test use $1: whatever you enter counts as real revenue as it delivers, and flows into the founders' monthly pool.</td></tr>
   <tr><td>Sold by</td><td><b>Path A:</b> CruisaPalooza. <b>Path B:</b> the Founding Partner who made the sale (they earn 25%). Only active and winding-down founders are listed.</td></tr>
   <tr><td rowspan="3">4. The ad</td><td>Image or Ad tag</td><td>Image: click <b>Upload image</b> (checked for size and format on upload). Ad tag: paste it.</td></tr>
   <tr><td>Alt text</td><td>One sentence (image only)</td></tr>
@@ -240,7 +240,6 @@
 
 <!-- ───────────────────────────────────────────────────────────── -->
 <h2 id="portal">5. A Content Partner sold it: the portal (paths E and F)</h2>
-<div class="warn">Not usable until the items in <a href="#open">Still to do</a> are finished (Stripe sponsorship webhook, portal address).</div>
 
 <h3 id="partner-ready">Get the partner ready (once per partner) <span class="where cp">CPAdmin</span><span class="where app">App</span></h3>
 <ol class="steps">
@@ -248,7 +247,7 @@
   <li><b>Invite them:</b> CPAdmin → Partner Program → <b>Partners → Invite partner</b>. Enter their CP ID and the <b>Community ID</b> (from the Communities page). Optional: YouTube channel, Facebook page, notes.</li>
   <li><b>A partner agreement must be published</b> (Program Settings → Partner agreement). The Partners page warns if none is.</li>
   <li><b>They accept the agreement</b> in the app, the next time they open it. Their status changes from Invited to <b>Active</b>. Only active partners can book; an inactive partner (below the posting minimum) can't book new campaigns.</li>
-  <li><b>Payouts (for their 20% on campaigns you sell in their community):</b> they connect Stripe in the portal under Payouts, or you pay them by bank transfer.</li>
+  <li><b>Payouts (for their 20% on campaigns you sell in their community, and their community ad earnings once that's on):</b> they connect Stripe in the portal under Payouts, or you pay them by bank transfer.</li>
   <li>Give them the portal address: <code>https://partners.cruisapalooza.com</code> (until that's connected: <code>https://cruisapalooza-partners.web.app</code>). They sign in with the same account as the app (email and password, or Google; Apple once its web sign-in is configured).</li>
 </ol>
 
@@ -274,66 +273,71 @@
 
 <h3 id="review">You review it <span class="where cp">CPAdmin</span></h3>
 <ol class="steps">
-  <li>A Program Alert (“Campaign to review”) appears, and the campaign shows under Sponsorship → <b>Needs action</b> as “Needs review”.</li>
+  <li>A Program Alert (“Campaign to review”) appears, and the campaign shows in CPAdmin under <b>Partner Program → Sponsorship</b>, <b>Campaigns</b> tab, filter <b>Needs action</b>, as “Needs review”. (There's no separate Campaigns menu item: Campaigns is a tab on the Sponsorship page.)</li>
   <li>Open it. Check the ad (shown at actual size), the landing page and the category.</li>
   <li><b>Approve</b> (optional note to the partner), or <b>Reject and refund</b> with a specific reason. Rejecting refunds the partner in full through Stripe and they see your reason.</li>
-  <li>After approving, the campaign shows “Needs Ad Manager setup”. Continue at <a href="#gam">6</a>.</li>
+  <li>After approving, the same campaign page shows a yellow section, <b>Set it up in Google Ad Manager</b>, with five numbered steps. There's no separate setup page: come back to this campaign (Sponsorship → Campaigns → click it) whenever you need the values. Continue at <a href="#gam">6</a>.</li>
 </ol>
 <div class="jump gam"><div><b class="to">→ Next: switch to Google Ad Manager</b>Open Ad Manager in a new tab and keep CPAdmin on the campaign page: its step 2 lists every value to copy. Continue at <a href="#gam-order">6.1 Advertiser and order</a>.</div><a class="btn" href="https://admanager.google.com/23412713644" target="_blank" rel="noopener">Open Ad Manager ↗</a></div>
 
 <!-- ───────────────────────────────────────────────────────────── -->
 <h2 id="gam">6. Set it up in Ad Manager (all paths)</h2>
-<p>Open the campaign in CPAdmin. The section <b>Set it up in Google Ad Manager</b> lists five steps; step 2 shows every line item setting with a copy button. Keep that page open beside Ad Manager (<a href="https://admanager.google.com/23412713644">admanager.google.com</a>, network 23412713644).</p>
+<p>Open the campaign in CPAdmin (Partner Program → Sponsorship → Campaigns → click it; the page title is the sponsor's name). The yellow section <b>Set it up in Google Ad Manager</b> lists five steps; step 2 shows every line item setting in the same order as Ad Manager's form, grouped under the form's own headings, with copy buttons. Keep that page open beside Ad Manager (<a href="https://admanager.google.com/23412713644">admanager.google.com</a>, network 23412713644).</p>
 
 <h3 id="gam-order">6.1 Advertiser and order <span class="where gam">Ad Manager</span></h3>
 <div class="jump gam"><div><b class="to">You're working in Google Ad Manager</b>Sections 6.1 to 6.5 all happen there. Keep CPAdmin open beside it for the values.</div><a class="btn" href="https://admanager.google.com/23412713644" target="_blank" rel="noopener">Open Ad Manager ↗</a></div>
 <ol class="steps">
-  <li>Ad Manager → <b>Delivery → Orders → New order</b>.</li>
+  <li>Ad Manager → <b>Delivery → Orders → New order</b>. <b>Always a new order per campaign</b>, even if another order (such as a test order) is already running: ending a campaign archives its order, which would also stop any other line item inside it.</li>
   <li><b>Advertiser:</b> the sponsor's name. If it's their first campaign, create the advertiser here (one per sponsor; reuse it for their later campaigns).</li>
   <li><b>Order name:</b> paste the line item Name from CPAdmin step 2 (it includes the campaign ID), or the sponsor and month. The order only groups line items; CPAdmin never uses its ID.</li>
-  <li>Continue to the line item.</li>
+  <li>Click <b>New line item</b> and choose <b>Display (Standard)</b>.</li>
 </ol>
 
 <h3 id="gam-lineitem">6.2 Line item, field by field <span class="where gam">Ad Manager</span></h3>
-<p>Ad type: <b>Display</b>. Copy every value from CPAdmin step 2; the table shows what it will be for each product.</p>
+<p>Ad type: <b>Display (Standard)</b>. Copy every value from CPAdmin step 2; the table shows what it will be for each product, in the order the fields appear on Ad Manager's form. Leave anything not listed (Line item template, Labels, Custom fields, Blackouts, Discount) at its default.</p>
 <table>
   <tr><th>Ad Manager field</th><th>Platform</th><th>In-house ads</th><th>Community Sponsor month</th></tr>
   <tr><td><b>Name</b></td><td colspan="3">Paste CPAdmin's Name, e.g. <code>CP Platform · Annapolis Sailing School · ds7y3dlZC6…</code>. CPAdmin shows this name after a sync, which ties the two together.</td></tr>
   <tr><td><b>Line item type</b></td><td>Standard (priority Normal, 8)</td><td>Standard (priority Normal, 8)</td><td><b>Sponsorship</b> (priority 4)</td></tr>
   <tr><td><b>Expected creatives</b></td><td>300×250</td><td>300×250</td><td>320×100</td></tr>
   <tr><td><b>Start time</b></td><td>The first day, 12:00 AM (or <b>Immediately</b> if it's today)</td><td colspan="2">CPAdmin's start date; if it's today, choose <b>Immediately</b></td></tr>
+  <tr><td colspan="4">If Ad Manager shows <b>“Start date is in the past”</b> under Start time (today at 12:00 AM has already passed), change it to <b>Immediately</b>. Ad Manager's times are in the network's time zone (EST).</td></tr>
   <tr><td><b>End time</b></td><td>The last day, 11:59 PM</td><td>CPAdmin's end date (12 months out, or the days the daily maximum implies), 11:59 PM</td><td>The last day of the month, 11:59 PM</td></tr>
   <tr><td><b>Quantity / goal</b></td><td colspan="2">Impressions sold (CPAdmin's Goal). Event: Impressions. For a moved campaign, the impressions still to deliver.</td><td><b>100</b> (% of impressions)</td></tr>
   <tr><td><b>Rate</b></td><td colspan="3"><b>$0 CPM</b>, discount 0. The money is handled outside Ad Manager.</td></tr>
   <tr><td><b>Deliver impressions</b></td><td><b>Evenly</b> (change it from Frontloaded)</td><td>As fast as possible, or <b>Evenly</b> if there's a daily maximum</td><td>Evenly</td></tr>
   <tr><td>Delivery pacing source / Display creatives / Rotate creatives / Child-directed ads / Day and time</td><td colspan="3">Leave the defaults (Historical / One or more / Optimized / as is / none)</td></tr>
-  <tr><td><b>Frequency cap</b></td><td colspan="2"><b>3 impressions per 1 day</b> + <b>1 impression per 1 hour</b> (in-house: up to 4 a day). See <a href="#freq">Recommended frequency caps</a>.</td><td><b>No cap</b> (see <a href="#freq">why</a>)</td></tr>
-  <tr><td><b>Targeting → Inventory</b></td><td>Remove <i>Run of network</i>; add ad unit <b>cp_inline</b></td><td>Remove <i>Run of network</i>; add <b>cp_inline</b></td><td>Remove <i>Run of network</i>; add <b>cp_community_top</b></td></tr>
-  <tr><td><b>Targeting → Custom targeting</b></td><td>None</td><td><b>cp_community</b> is <i>the community ID</i> (copy from CPAdmin's Key-value targeting row)</td><td><b>cp_community</b> is <i>the community ID</i></td></tr>
+  <tr><td><b>Frequency cap</b></td><td colspan="2"><b>20 impressions per 1 day</b> + <b>3 impressions per 1 hour</b>. See <a href="#freq">Recommended frequency caps</a>.</td><td><b>No cap</b> (see <a href="#freq">why</a>)</td></tr>
+  <tr><td><b>Add targeting → Inventory</b></td><td>Click <b>Inventory</b> → <b>Ad units</b>, remove <i>Run of network</i>, search <b>cp_inline</b>, click <b>Include</b></td><td>Same: <b>cp_inline</b></td><td>Same: <b>cp_community_top</b></td></tr>
+  <tr><td><b>Add targeting → Custom targeting</b></td><td>None</td><td>Key <b>CP community (cp_community)</b>, operator <b>is any of</b>, value <i>the community ID</i> (copy button on CPAdmin's Custom targeting row, e.g. <code>fg_0dfb7875-…</code>)</td><td>Same</td></tr>
 </table>
+<ul>
+  <li><b>“No inventory” in the Inventory panel</b> means no ad unit is included yet. Search for the ad unit and click <b>Include</b>; removing Run of network alone leaves the line item with no inventory at all.</li>
+  <li><b>Ad Manager asks to create the value</b> the first time a community is used (the key is Dynamic, so each new community ID is a new value). Accept it, after checking the key shown is <b>cp_community</b> and the value matches CPAdmin exactly. If it offers to create a new <i>key</i>, cancel: something was pasted into the wrong box.</li>
+  <li><b>Check before saving:</b> the targeting list reads <b>Inventory (1)</b> and, for in-house and Community Sponsor, <b>Custom targeting (1)</b>, with cp_inline (or cp_community_top) under Ad units. The panel shows one dimension at a time, so click each to see it.</li>
+</ul>
 <div class="note">Optional: to limit a platform campaign to some parts of the app, add custom targeting <b>cp_surface</b> is <i>feed</i>, <i>news</i>, <i>rendezvous</i> (Events) or <i>spots</i>. CPAdmin doesn't need to know.</div>
 
 <p>Click <b>Save</b> (set the frequency cap first, as below).</p>
 <h4 id="freq">Recommended frequency caps</h4>
-<p>A frequency cap limits how often <b>one person</b> sees a campaign. Without one, a single sponsor can fill almost every ad slot a user scrolls past, which feels repetitive and pushes out AdMob. The common display benchmark is <b>3 impressions per person per 24 hours</b> (“3/24”); Google doesn't publish its own number and says to tune caps per line item.</p>
+<p>A frequency cap limits how often <b>one person</b> sees a campaign. Without one, a single sponsor can fill almost every ad slot a user scrolls past, which feels repetitive and pushes out AdMob. The common display benchmark is 3 impressions per person per 24 hours (“3/24”); Google doesn't publish its own number and says to tune caps per line item. <b>CruisaPalooza's decision (Dec 27, 2026): 20 a day and 3 an hour per user</b> for in-feed line items. People scroll CruisaPalooza feeds many times a day, small sponsors need their blocks to deliver, and the hourly cap is what keeps one session from filling up with the same ad. CPAdmin step 2 shows both numbers (program config <code>sponsorship.perUserDailyImpressionCap</code> and <code>perUserHourlyImpressionCap</code>).</p>
 <table>
   <tr><th>Product</th><th>Frequency cap (both rows)</th><th>Why</th></tr>
-  <tr><td><b>Platform campaign</b><br>300×250, whole app</td><td><b>3 impressions per 1 day</b><br><b>1 impression per 1 hour</b></td><td>The 3/24 benchmark. The hourly cap spaces them out, so one browsing session isn't full of the same ad.</td></tr>
-  <tr><td><b>In-house ads</b><br>300×250, one community</td><td><b>3–4 impressions per 1 day</b><br><b>1 impression per 1 hour</b></td><td>Same idea. Community members come back often; allow 4 a day if the partner wants faster delivery.</td></tr>
+  <tr><td><b>Platform campaign</b><br>300×250, whole app</td><td><b>20 impressions per 1 day</b><br><b>3 impressions per 1 hour</b></td><td>The hourly cap spaces a sponsor out within a browsing session; the daily cap stops one heavy user soaking up a campaign.</td></tr>
+  <tr><td><b>In-house ads</b><br>300×250, one community</td><td><b>20 impressions per 1 day</b><br><b>3 impressions per 1 hour</b></td><td>Same. Community members come back often, and partner-sold blocks need to deliver in a reasonable time.</td></tr>
   <tr><td><b>Community Sponsor month</b><br>320×100 pinned banner</td><td><b>No cap</b></td><td>The sponsor bought that pinned spot for the whole month (100% of it). When a cap is reached the spot shows nothing, which wastes what they paid for. Exclusive placements like this are normally left uncapped.</td></tr>
 </table>
 <h4>Entering them in Ad Manager</h4>
 <ol class="steps">
-  <li>On the line item, under <b>Frequency cap</b>, click <b>Set per user frequency cap</b>.</li>
-  <li>First row: <b>3</b> impressions per <b>1</b> <b>day</b>. Click to add another cap.</li>
-  <li>Second row: <b>1</b> impression per <b>1</b> <b>hour</b>. Ad Manager enforces every cap you add (up to 10).</li>
+  <li>On the line item, under <b>Adjust delivery</b>, find <b>Frequency cap</b> and click the link <b>Set per user frequency cap</b> (it's a link, not a field).</li>
+  <li>First row: <b>20</b> impressions per <b>1</b> <b>days</b>. Click to add another cap.</li>
+  <li>Second row: <b>3</b> impressions per <b>1</b> <b>hours</b>. Ad Manager enforces every cap you add (up to 10).</li>
   <li>For a Community Sponsor line item, leave Frequency cap empty.</li>
   <li>Save. It applies to new ad requests within a few minutes, and can be changed on a live line item.</li>
 </ol>
 <ul>
   <li><b>Set the number you want, not one higher:</b> Ad Manager can serve one more than the cap (a cap of 3 can deliver 4).</li>
-  <li><b>Caps slow delivery:</b> a lower cap means each person sees the ad less, so a campaign needs more people to reach its goal. If a campaign falls behind (delivered vs sold on its CPAdmin page), loosen the daily cap first (for example 3 → 5).</li>
-  <li><b>CPAdmin still suggests 20 a day</b> in its step 2 (the program default). Use the numbers above until that default is changed.</li>
+  <li><b>Caps slow delivery:</b> a lower cap means each person sees the ad less, so a campaign needs more people to reach its goal. If a campaign falls behind (delivered vs sold on its CPAdmin page), loosen the hourly cap first (for example 3 → 4). If it feels repetitive, tighten it.</li>
   <li><b>Also less repetitive:</b> ask sponsors for two or three versions of the ad and add them all as creatives on the line item; Ad Manager rotates them.</li>
 </ul>
 <p class="meta">Sources: <a href="https://searchengineland.com/guide/display-advertising/ad-buying/what-do-you-want-from-your-ad/ask-frequency-cap">Search Engine Land: Ask for a frequency cap</a> · <a href="https://support.google.com/admanager/answer/82242">Google Ad Manager Help: Line items</a> · <a href="https://advertising.amazon.com/library/guides/frequency-capping">Amazon Ads: Frequency capping</a></p>
@@ -356,7 +360,7 @@
 <h3 id="gam-creative">6.3 Creative <span class="where gam">Ad Manager</span></h3>
 <ol class="steps">
   <li>On the saved line item, open its <b>Creatives</b> tab → <b>Add creative → New creative</b>.</li>
-  <li><b>Image ad:</b> choose <b>Image</b>. Upload the file from CPAdmin's <b>Download image</b> (step 3). <b>Target ad unit size:</b> 300×250 (or 320×100 for a Community Sponsor), even if the file is the double-size version. <b>Click-through URL:</b> paste CPAdmin's (copy button). Name it anything, e.g. <i>Sponsor 300x250</i>.</li>
+  <li><b>Image ad:</b> choose <b>Image</b>. Upload the file from CPAdmin step 3's <b>Download 300×250 image</b> (320×100 for a Community Sponsor). Use that button, not the partner's original: partners may upload a double-size image (600×500 or 640×200), and Ad Manager rejects it with <b>“The size of the uploaded asset doesn't match the size that was specified”</b>. CPAdmin scales it to the exact size for you. <b>Click-through URL:</b> paste CPAdmin's (copy button). Name it anything, e.g. <i>Sponsor 300x250</i>.</li>
   <li><b>Ad tag:</b> choose <b>Third party</b> and paste the tag (CPAdmin's <b>Copy ad tag</b>).</li>
   <li>Save. The line item's status changes from <b>Needs creatives</b> to <b>Ready</b> (or Draft until the order is approved).</li>
 </ol>
@@ -364,7 +368,7 @@
 <h3 id="gam-approve">6.4 Approve <span class="where gam">Ad Manager</span></h3>
 <ol class="steps">
   <li>Open the order and click <b>Approve</b>. New orders start as Draft and never serve until approved.</li>
-  <li><b>“There's not enough inventory to ensure guaranteed line items will meet delivery goals…”</b>: click <b>Yes / Continue</b>. It's a forecast warning, not an error: the app only asks Ad Manager for ads while a sponsored campaign is live, so Ad Manager has little traffic history to forecast from. Expect it on most campaigns for now.</li>
+  <li><b>“Overbooked. There's not enough inventory to ensure guaranteed line items will meet delivery goals… Are you sure you want to continue?”</b>: click <b>Continue</b>. A new community has no traffic history for its value, so expect this on most in-house campaigns; the “other line items might underdeliver” part means line items sharing the slot (they share it at priority 8). It's a forecast warning, not an error: the app only asks Ad Manager for ads while a sponsored campaign is live, so Ad Manager has little traffic history to forecast from. Expect it on most campaigns for now.</li>
   <li><b>“An error has occurred while processing your request”</b>: usually the start time has passed while you were setting up. Edit the line item, set Start time to <b>Immediately</b>, save, approve again.</li>
   <li>The line item now shows <b>Ready</b> (starts on its start time) or <b>Delivering</b>.</li>
 </ol>
@@ -374,7 +378,8 @@
 <ul>
   <li>Open the order: the list shows each <b>line item</b> with “ID: <b>7526805760</b> | 300x250” under its name (your test line item “CP - Test”). That number is the one.</li>
   <li>The number under the <b>order</b> name (e.g. “ID: 4287990185” for your test order) is the order ID. Don't use it.</li>
-  <li>The line item ID is also the number at the end of the line item's page address.</li>
+  <li>From the address bar: open the <b>line item</b> (click its name in the order). Its address looks like <code>…#delivery/line_item/detail/line_item_id=<b>7533687766</b>&amp;order_id=4296918166…</code>. Use the number after <b>line_item_id=</b>. The order page's address (<code>…order_overview/order_id=…</code>) has only the order ID.</li>
+  <li>You can paste the whole line item address into CPAdmin; it picks out the line item ID.</li>
 </ul>
 <div class="jump cp"><div><b class="to">← Back to CPAdmin</b>Copy the <b>line item ID</b>, switch back to the campaign page in CPAdmin and continue at <a href="#golive">7. Link, sync and check it's live</a>.</div></div>
 
@@ -405,7 +410,7 @@
 <table>
   <tr><th>Action</th><th>What happens</th><th>When it's offered</th></tr>
   <tr><td><b>Pause</b> / <b>Resume</b></td><td>Pauses or resumes the line item. Slots show AdMob while paused.</td><td>Live (linked) / Paused</td></tr>
-  <tr><td><b>Cancel campaign</b></td><td>Pauses the line item and ends the campaign. <b>Nothing is refunded.</b> Can't be undone.</td><td>Live or paused</td></tr>
+  <tr><td><b>Cancel campaign</b></td><td>Pauses the line item and ends the campaign; the status chip beside the name changes to Cancelled. <b>Nothing is refunded</b> (the confirmation box says so; it's easy to click past). Can't be undone. Note: a cancelled campaign currently stops counting toward revenue in months that haven't closed yet, including what it already delivered (to be fixed). This is how test campaigns are cleaned up.</td><td>Live or paused</td></tr>
   <tr><td><b>Refund undelivered part</b></td><td>Refunds the partner (through Stripe) for the impressions not delivered, and ends the campaign at what was delivered. The dialog shows the amount.</td><td>Partner-paid in-house ads (path E) only</td></tr>
   <tr><td><b>Move to another community</b></td><td>Pauses the current line item; the impressions left move to the community you choose. The campaign goes back to “Needs Ad Manager setup”: create a <b>new</b> line item for the remainder (goal = what's left, new community ID) and link it.</td><td>In-house ads only</td></tr>
   <tr><td><b>Link a different line item</b></td><td>On the Ad Manager card. Swaps the linked line item; delivery counted so far is kept.</td><td>Any linked campaign</td></tr>
@@ -414,7 +419,7 @@
 <ul>
   <li><b>Completes itself</b> when Ad Manager has delivered the impressions sold; a Community Sponsor month completes after its month; a platform campaign after its last day.</li>
   <li><b>Partner goes inactive</b> (below the posting minimum for too long): their community's <b>in-house</b> line items are paused automatically at the next hourly sync, and resumed when they're active again.</li>
-  <li>When it ends, <b>archive the order in Ad Manager</b> to keep it tidy (optional).</li>
+  <li>When it ends, <b>archive the order in Ad Manager</b> to keep it tidy (optional): Delivery → Orders, tick it, <b>Archive</b>.</li>
 </ul>
 
 <!-- ───────────────────────────────────────────────────────────── -->
@@ -430,7 +435,8 @@
 <ul>
   <li>Sponsorship revenue is part of each month's revenue on <b>Revenue &amp; Close</b>; CruisaPalooza's net sponsorship counts toward the Founding Growth Program's milestone revenue (up to the engine's cap).</li>
   <li><b>Partner credits are paid at the monthly close</b>: closing a month creates a payout per partner (kind “sponsorship credit”). Send it on <b>Payouts</b> by Stripe (if they finished Stripe setup) or by bank and <b>Mark paid</b>.</li>
-  <li>The monthly close only runs once <b>program month 1</b> is set in Program Settings. Credits earned before then wait.</li>
+  <li>Credits are paid even before <b>program month 1</b>: those months close for partner earnings only (sponsorship credits and community ad earnings), with no founders' pool. See the Payments Playbook, section 6.2.</li>
+  <li><b>AdMob ads in a partner's community</b> aren't sponsorship: a Content Partner's share of them (community ad earnings, off until switched on) is in the Payments Playbook, section 8.2. Sponsored ads never count toward it.</li>
   <li>Cash from paths A–D comes to you directly from the sponsor; CPAdmin only records it. Paths E and F arrive in Stripe.</li>
 </ul>
 
@@ -453,25 +459,23 @@
   <tr><td>app-ads.txt</td><td>Not needed for Ad Manager: only programmatic (Google-sold) ads check it, and that's off. The AdMob line on cruisapalooza.com stays</td><td><span class="tag ok">N/A</span></td></tr>
   <tr><td>Cloud Functions invokers</td><td>22 functions created during the Dec 18 quota-limited deploy lacked public invoker access; fixed with <code>CruisaPalooza-partner/scripts/fix-callable-invokers.sh</code></td><td><span class="tag ok">Fixed</span></td></tr>
   <tr><td>Ad image uploads</td><td>Go through the <code>uploadAdCreative</code> function (the R2 bucket allows no browser uploads)</td><td><span class="tag ok">Done</span></td></tr>
-  <tr><td>Apps</td><td>An app build with sponsored ad slots (Ad Manager + AdMob fallback). Older builds show AdMob only</td><td><span class="tag warn">Dev build only</span> ships with the next release</td></tr>
+  <tr><td>Apps</td><td>An app build with sponsored ad slots (Ad Manager + AdMob fallback). Older builds show AdMob only</td><td><span class="tag ok">Done</span> in the App Store since 1.0.2; 1.0.3 is current</td></tr>
 </table>
 
 <!-- ───────────────────────────────────────────────────────────── -->
 <h2 id="open">11. Still to do</h2>
 <table>
   <tr><th>Item</th><th>Why</th><th>How</th></tr>
-  <tr><td><b>Portal address</b> <code>partners.cruisapalooza.com</code></td><td>Stripe returns partners to it after paying, and Stripe Connect onboarding returns there. Until it's connected those returns land nowhere.</td><td>Firebase console → Hosting → site <code>cruisapalooza-partners</code> → Add custom domain; the DNS record in Cloudflare; then Authentication → Settings → Authorized domains → add it.</td></tr>
-  <tr><td><b>Stripe sponsorship webhook</b></td><td>Marks portal bookings as paid. While its secret is <code>unset</code>, partner payments are never confirmed (paths E, F).</td><td>Stripe → Developers → Webhooks → endpoint <code>https://us-central1-cruisapalooza-5779c.cloudfunctions.net/sponsorshipStripeWebhook</code>, events <code>checkout.session.completed</code> and <code>checkout.session.expired</code>; then <code>firebase functions:secrets:set STRIPE_SPONSORSHIP_WEBHOOK_SECRET</code> and redeploy <code>sponsorshipStripeWebhook</code>.</td></tr>
-  <tr><td><b>Stripe Connect webhook</b></td><td>Keeps partners' payout setup status current.</td><td>Endpoint <code>…/stripeConnectWebhook</code>, event <code>account.updated</code>; secret <code>STRIPE_CONNECT_WEBHOOK_SECRET</code>; turn on 1099 reporting for connected accounts.</td></tr>
-  <tr><td><b>Program month 1</b></td><td>Monthly closes (and so partner credit payouts) start from it.</td><td>Program Settings → Program schedule.</td></tr>
-  <tr><td><b>Partner agreement</b></td><td>Invited partners can't start without one.</td><td>Program Settings → Partner agreement (version + address).</td></tr>
-  <tr><td>Commit the work</td><td>Everything is live but uncommitted in the <code>-partner</code> worktrees.</td><td>Ask Claude to commit.</td></tr>
+  <tr><td><b>Stripe Connect webhook</b> (check)</td><td>Keeps partners' payout setup status current. Not required: the status also refreshes whenever the partner opens the portal's Payouts page.</td><td>Endpoint <code>…/stripeConnectWebhook</code>, event <code>account.updated</code>; secret <code>STRIPE_CONNECT_WEBHOOK_SECRET</code>. See the Payments Playbook, section 4.</td></tr>
+  <tr><td><b>Program month 1</b></td><td>The founders' pool, bonuses and minimums start from it (partner credits are paid before it too). Set to December 2026 for the founder test, then cleared.</td><td>Program Settings → Program schedule, after the founders are seated (Payments Playbook 8.1).</td></tr>
+  <tr><td><b>Final partner agreement</b></td><td>The version in effect is a draft (2026-12-draft-2).</td><td>Lawyer review, then Program Settings → Partner agreement (new version + address).</td></tr>
 </table>
 
 <!-- ───────────────────────────────────────────────────────────── -->
 <h2 id="trouble">12. Troubleshooting</h2>
 <table>
   <tr><th>What you see</th><th>Cause</th><th>Fix</th></tr>
+  <tr><td>Can't find a campaign on the Campaigns tab</td><td>The list opens on <b>Needs action</b> when anything needs action; live and ended campaigns are under other chips</td><td>Click <b>Live</b>, <b>Ended</b> or <b>All</b>, or search by the Sponsor name you typed (not the example text).</td></tr>
   <tr><td>Image upload: “Failed to fetch”</td><td>Browser uploading straight to R2 (old build)</td><td>Fixed Dec 20: uploads go through <code>uploadAdCreative</code>. Reload CPAdmin.</td></tr>
   <tr><td>Image upload: “It must be exactly 300×250 (or 600×500)”</td><td>Wrong size</td><td>Ask the sponsor for the exact size; no cropping or resizing is done.</td></tr>
   <tr><td>Create / any action: toast <b>internal</b></td><td>The function can't be reached (missing public invoker) or crashed</td><td>Check its log: <code>firebase functions:log --only &lt;name&gt;</code>. “The request was not authenticated” = run <code>scripts/fix-callable-invokers.sh</code> (after <code>gcloud auth login</code>).</td></tr>
@@ -480,9 +484,13 @@
   <tr><td>Link: 400 <code>AUTHENTICATION_ERROR_NETWORK_NOT_FOUND</code></td><td>Wrong network code in <code>app_config/ads</code>, or the service account isn't a user in that network</td><td>Network code is 23412713644. Check Admin → Access &amp; authorization → Users for the service account, Active.</td></tr>
   <tr><td>Link: permission / 403 from Ad Manager</td><td>Service account missing, still Pending, or role too low</td><td>Add it with <b>Add a service account user</b> (Network settings), role Trafficker.</td></tr>
   <tr><td>Link: “not found”</td><td>Order ID pasted, or a typo</td><td>Use the <b>line item</b> ID (section 6.5).</td></tr>
+  <tr><td>Ad Manager creative: “The size of the uploaded asset doesn't match the size that was specified. The actual size was: width = 600, height = 500.”</td><td>The partner's double-size original was uploaded</td><td>Upload CPAdmin step 3's <b>Download 300×250 image</b> instead (section 6.3).</td></tr>
+  <tr><td>Ad Manager targeting: “No inventory”</td><td>Run of network removed but no ad unit included</td><td>Inventory → Ad units → search cp_inline → Include (section 6.2).</td></tr>
+  <tr><td>Ad Manager: “Start date is in the past”</td><td>Start time is today 12:00 AM, already passed</td><td>Start time → Immediately.</td></tr>
+  <tr><td>Ad Manager offers to create a value for cp_community</td><td>First campaign in that community</td><td>Accept (section 6.2).</td></tr>
   <tr><td>Ad Manager: “Needs creatives”</td><td>No creative attached</td><td>Section 6.3.</td></tr>
   <tr><td>Ad Manager: order “Draft”</td><td>Not approved</td><td>Approve the order (section 6.4).</td></tr>
-  <tr><td>Ad Manager: “not enough inventory…”</td><td>Forecast warning (no traffic history)</td><td>Continue.</td></tr>
+  <tr><td>Ad Manager: “Overbooked… not enough inventory…”</td><td>Forecast warning (no traffic history)</td><td>Continue.</td></tr>
   <tr><td>Ad Manager: “An error has occurred while processing your request”</td><td>Often a start time already in the past</td><td>Start time → Immediately, save, approve again.</td></tr>
   <tr><td>Phone shows only AdMob</td><td>Not linked; order not approved; line item Ready but before its start; wrong ad unit or community ID; first hour after linking; app under review in Ad Manager; pacing/frequency cap used up for today</td><td>Check the campaign is Live, Sync now, compare the line item's targeting with CPAdmin step 2, force-quit and reopen the app.</td></tr>
   <tr><td>Campaign page: red “The last sync failed”</td><td>Ad Manager rejected the hourly read</td><td>The message says why; also a Program Alert. Fix, then Sync now.</td></tr>
@@ -546,6 +554,11 @@
 <h2 id="changes">14. Change log</h2>
 <table>
   <tr><th>Date</th><th>Change</th></tr>
+  <tr><td>Dec 30, 2026</td><td>Removed the stale “paths E and F aren't usable yet” warnings (confirmed working Dec 27–28). Partner credits are now paid before program month 1 (partner-earnings-only close). Pointer to community ad earnings (Payments Playbook 8.2). App release rows updated: 1.0.2 and 1.0.3 shipped.</td></tr>
+  <tr><td>Dec 28, 2026</td><td>Cleanup after the end-to-end tests: test platform campaign cancelled and both test orders (4287990185, 4296918166) archived. Added: example text in New campaign fields is only a hint; a test amount counts as real revenue; Cancel campaign wording and its revenue effect; finding campaigns behind the filter chips; dates use your computer's time zone. Still to do updated (portal domain and sponsorship webhook confirmed working). Referral links dropped from the program.</td></tr>
+  <tr><td>Dec 27, 2026</td><td>First partner-sold in-house ad confirmed end to end: booked and paid in the portal ($50 live Stripe payment), ad added after paying, approved in CPAdmin, line item 7533687766 linked, and the ad served in the CP Test Community feed on an iPhone (build from release/1.0.2).</td></tr>
+  <tr><td>Dec 27, 2026</td><td>Frequency caps decided: <b>20 per user per day + 3 per user per hour</b> for platform and in-house line items (replaces the 3/day + 1/hour recommendation). Community Sponsor stays uncapped. CPAdmin step 2 shows both caps, and shows “no cap” for a Community Sponsor.</td></tr>
+  <tr><td>Dec 27, 2026</td><td>Rewritten after the first partner-sold in-house test (campaign 95WQum8LlE23FqmHSj62, order 4296918166, line item 7533687766). CPAdmin's step 2 now follows Ad Manager's line item form top to bottom. Step 3 has a <b>Download 300×250 image</b> button that scales a double-size upload, because Ad Manager rejected the 600×500 original (the old advice to upload the double-size file was wrong). Added: a new order for every campaign; Inventory “No inventory” until the ad unit is included; accept the new cp_community value; “Start date is in the past” → Immediately; the exact Overbooked dialog; line_item_id= vs order_id= in the address; where Campaigns lives in CPAdmin.</td></tr>
   <tr><td>Dec 23, 2026</td><td>Partners can book and pay first and add the ad later (<a href="#ad-later">When the ad comes later</a>): reminders, “Waiting for partner's ad” in CPAdmin, Approve blocked until the ad is in.</td></tr>
   <tr><td>Dec 21, 2026</td><td>In-house ads: confirmed partners can run several sponsors at once (one line item each). Added a booking cap of 90 days of the community's ad-slot views, shown in the portal. Added <a href="#priority">Priority: keep it in step</a>; CPAdmin's step 2 now shows the priority row.</td></tr>
   <tr><td>Dec 20, 2026</td><td>Added the “Start here” pointer to CPAdmin’s new Partner Program Overview page (needs attention, setup checklist with live status, routine).</td></tr>

@@ -76,6 +76,9 @@ export const updatePartnerStatus = (data) =>
  */
 export const erasePartner = (data) => call("adminErasePartner", data);
 
+/** Hold or release one partner's community ad payouts (earnings keep carrying). */
+export const setContentAdHold = (data) => call("adminSetContentAdHold", data);
+
 export const STATUS_ACTIONS = {
   set_inactive: "Set inactive",
   reactivate: "Reactivate",

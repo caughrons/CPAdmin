@@ -63,6 +63,7 @@ const TYPES = {
   growth_period_ended: ["Growth period ended", "error", "program", MONITOR],
   program_graduated: ["Program graduated", "success", "program", MONITOR],
   admob_ctr_spike: ["AdMob click spike", "error", "revenue", REVENUE],
+  content_ads_spike: ["Community ad spike", "error", "partners", PARTNERS],
   admob_import_failed: ["AdMob import failed", "error", "revenue", REVENUE],
   campaign_review: [
     "Campaign to review",

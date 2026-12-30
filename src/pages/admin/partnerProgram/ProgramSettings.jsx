@@ -17,6 +17,7 @@ import {
   Radio,
   RadioGroup,
   Stack,
+  Switch,
   Table,
   TableBody,
   TableCell,
@@ -61,6 +62,14 @@ const DEFAULTS = {
     warnAfterDaysNoPost: 14,
     inactiveAfterDaysBelowMin: 30,
   },
+  contentAdShare: {
+    enabled: false,
+    rateBpsDuringFounding: 3000,
+    rateBpsAfter: 5000,
+    minPayoutCents: 2500,
+    perViewerDailyCap: 50,
+    minMembers: null,
+  },
 };
 
 const TIMEZONES = (() => {
@@ -104,6 +113,17 @@ function toForm(cur) {
       cur.youtube?.viewsDropAlertPct != null
         ? String(cur.youtube.viewsDropAlertPct)
         : "",
+    adsEnabled: cur.contentAdShare?.enabled === true,
+    adsRateDuring: String(
+      (cur.contentAdShare?.rateBpsDuringFounding ?? 3000) / 100
+    ),
+    adsRateAfter: String((cur.contentAdShare?.rateBpsAfter ?? 5000) / 100),
+    adsMinPayout: String((cur.contentAdShare?.minPayoutCents ?? 2500) / 100),
+    adsViewerCap: String(cur.contentAdShare?.perViewerDailyCap ?? 50),
+    adsMinMembers:
+      cur.contentAdShare?.minMembers != null
+        ? String(cur.contentAdShare.minMembers)
+        : "",
   };
 }
 
@@ -127,6 +147,12 @@ const FIELDS = [
   ["inactiveDays", "Inactive after days below minimum", (v) => v],
   ["ytNoVideo", "Alert after days without a video", (v) => v || "Off"],
   ["ytDrop", "Alert when weekly views drop by", (v) => (v ? `${v}%` : "Off")],
+  ["adsEnabled", "Community ad earnings", (v) => (v ? "On" : "Off")],
+  ["adsRateDuring", "Ad share during the founding program", (v) => `${v}%`],
+  ["adsRateAfter", "Ad share after graduation", (v) => `${v}%`],
+  ["adsMinPayout", "Ad share payout minimum", (v) => `$${v}`],
+  ["adsViewerCap", "Counted ads per viewer per day", (v) => v],
+  ["adsMinMembers", "Members needed to earn", (v) => v || "No minimum"],
 ];
 const same = (a, b) =>
   a instanceof Date || b instanceof Date
@@ -155,6 +181,21 @@ function validate(f) {
     e.ytNoVideo = "A whole number of days, or empty for no alert.";
   if (f.ytDrop !== "" && !(Number(f.ytDrop) > 0 && Number(f.ytDrop) <= 100))
     e.ytDrop = "A percentage from 1 to 100, or empty for no alert.";
+  const pctField = (k) => {
+    const n = Number(f[k]);
+    if (f[k] === "" || !(n >= 0 && n <= 100))
+      e[k] = "A percentage from 0 to 100.";
+  };
+  pctField("adsRateDuring");
+  pctField("adsRateAfter");
+  if (f.adsMinPayout === "" || !(Number(f.adsMinPayout) >= 0))
+    e.adsMinPayout = "A dollar amount, 0 or more.";
+  int("adsViewerCap", 1, "It");
+  if (
+    f.adsMinMembers !== "" &&
+    !(Number.isInteger(Number(f.adsMinMembers)) && Number(f.adsMinMembers) >= 1)
+  )
+    e.adsMinMembers = "A whole number, or empty for no minimum.";
   if (!TIMEZONES.includes(f.timezone))
     e.timezone = "Choose a timezone from the list.";
   return e;
@@ -248,6 +289,14 @@ function ProgramSettings() {
           noVideoAlertDays: f.ytNoVideo === "" ? null : Number(f.ytNoVideo),
           viewsDropAlertPct: f.ytDrop === "" ? null : Number(f.ytDrop),
         },
+        contentAdShare: {
+          enabled: f.adsEnabled === true,
+          rateBpsDuringFounding: Math.round(Number(f.adsRateDuring) * 100),
+          rateBpsAfter: Math.round(Number(f.adsRateAfter) * 100),
+          minPayoutCents: Math.round(Number(f.adsMinPayout) * 100),
+          perViewerDailyCap: Number(f.adsViewerCap),
+          minMembers: f.adsMinMembers === "" ? null : Number(f.adsMinMembers),
+        },
       },
       activeFrom
     );
@@ -326,7 +375,7 @@ function ProgramSettings() {
 
           <Section
             title="Program schedule"
-            description="Month 1 starts the Founding Growth Program: monthly closes, milestones and the 36-month growth period count from it."
+            description="Month 1 starts the Founding Growth Program: the founders' pool, milestones and the 36-month growth period count from it. Earlier months can still close for partner earnings only."
           >
             <Grid container spacing={4}>
               <Grid size={{ xs: 12, md: 6 }}>
@@ -423,6 +472,86 @@ function ProgramSettings() {
                       ),
                     },
                   }
+                )}
+              </Grid>
+            </Grid>
+          </Section>
+
+          <Section
+            title="Community ad earnings"
+            description="Content Partners earn a share of the AdMob ads shown in their own community feed, once they meet the minimum posts a week above. Paid at the monthly close, out of CruisaPalooza's share; the founders' pool and reserve don't change. Seated founders don't earn this until they graduate."
+          >
+            <FormControlLabel
+              sx={{ mb: 4 }}
+              control={
+                <Switch
+                  checked={form.adsEnabled}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, adsEnabled: e.target.checked }))
+                  }
+                />
+              }
+              label={
+                form.adsEnabled
+                  ? "On: ads in partner community feeds are counted and paid"
+                  : "Off: nothing is counted or paid"
+              }
+            />
+            <Grid container spacing={4}>
+              <Grid size={{ xs: 12, md: 4 }}>
+                {num(
+                  "adsRateDuring",
+                  "Share during the founding program",
+                  "Of the ads' value. While founders and the reserve take 50% of ad revenue, more than 50% costs CruisaPalooza more than those ads earn; the monthly close refuses it.",
+                  {
+                    InputProps: {
+                      endAdornment: (
+                        <InputAdornment position="end">%</InputAdornment>
+                      ),
+                    },
+                  }
+                )}
+              </Grid>
+              <Grid size={{ xs: 12, md: 4 }}>
+                {num(
+                  "adsRateAfter",
+                  "Share after the founders graduate",
+                  "Applies from the first close after the founding program graduates.",
+                  {
+                    InputProps: {
+                      endAdornment: (
+                        <InputAdornment position="end">%</InputAdornment>
+                      ),
+                    },
+                  }
+                )}
+              </Grid>
+              <Grid size={{ xs: 12, md: 4 }}>
+                {num(
+                  "adsMinPayout",
+                  "Payout minimum",
+                  "Smaller balances carry to the next month.",
+                  {
+                    InputProps: {
+                      startAdornment: (
+                        <InputAdornment position="start">$</InputAdornment>
+                      ),
+                    },
+                  }
+                )}
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                {num(
+                  "adsViewerCap",
+                  "Counted ads per viewer per day",
+                  "Per community. Limits what one member can add."
+                )}
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                {num(
+                  "adsMinMembers",
+                  "Members needed to earn (optional)",
+                  "Empty: no minimum, the posting threshold alone decides."
                 )}
               </Grid>
             </Grid>
@@ -648,8 +777,8 @@ function ProgramSettings() {
               form.programStartMonth && (
                 <Alert severity="warning">
                   Founding seats can then only be refilled as replacements, and
-                  monthly closes start from {monthLabel(form.programStartMonth)}
-                  .
+                  the founders' pool starts from{" "}
+                  {monthLabel(form.programStartMonth)}.
                 </Alert>
               )}
           </Stack>

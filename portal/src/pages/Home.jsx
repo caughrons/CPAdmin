@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Alert, Box, Button, Card, CardContent, Chip, Divider, Stack, Typography } from "@mui/material";
-import { auth, call } from "../firebase";
+import { auth, call, money } from "../firebase";
 import { usePortal } from "../App";
 import { fmt, Loading, PageTitle, Stat, Step } from "../ui";
 import { CampaignList, PricingNote, ProductCards, useSponsorshipData } from "./Sponsorships";
@@ -10,8 +10,10 @@ export default function Home() {
   const { me } = usePortal();
   const { options, optionsError, campaigns } = useSponsorshipData();
   const [payout, setPayout] = useState(null);
+  const [ads, setAds] = useState(null);
   useEffect(() => {
     call("getConnectStatus").then(setPayout).catch(() => setPayout({ status: "unknown" }));
+    call("getContentPartnerAdDashboard").then(setAds).catch(() => setAds(null));
   }, []);
 
   // Partners are known by their CP ID, always shown with its tilde.
@@ -108,6 +110,25 @@ export default function Home() {
             <Stat label="Active sponsorships" value={fmt(live)} hint="Live or in review" />
           </Stack>
           <Typography variant="body2" color="text.secondary" mb={5}>Use these numbers when you pitch a sponsor: they show how many people see your community.</Typography>
+
+          {ads?.eligible && (
+            <>
+              <Typography variant="h6" component="h2" mb={2}>Community ad earnings</Typography>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} mb={1}>
+                <Stat
+                  label="Status"
+                  value={ads.earning ? "Earning" : "Not yet"}
+                  hint={`${Number(ads.averagePerWeek ?? 0).toFixed(1)} posts to everyone a week (minimum ${ads.minPostsPerWeek})`}
+                />
+                <Stat label={`Ads counted, ${ads.month}`} value={fmt(ads.countedAds)} hint={`${(ads.rateBps / 100).toFixed(0)}% share of their value`} />
+                <Stat label="Estimate so far" value={money(ads.estimateCents)} hint={`Carried balance ${money(ads.carriedCents)}`} />
+              </Stack>
+              <Typography variant="body2" color="text.secondary" mb={5}>
+                You earn a share of the AdMob ads shown in your community feed to its members, paid once your balance reaches {money(ads.minPayoutCents)}.
+                {ads.hold ? " Payouts are on hold while we review your community's ad activity." : ""}
+              </Typography>
+            </>
+          )}
 
           <Typography variant="h6" component="h2" mb={2}>Sell a sponsorship</Typography>
           {options.inactiveReason && <Alert severity="warning" sx={{ mb: 2 }}>{options.inactiveReason}</Alert>}

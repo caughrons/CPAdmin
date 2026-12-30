@@ -286,11 +286,17 @@ function Payouts() {
                             {monthLabel(p.month)}
                             {p.kind === "sponsorship_credit"
                               ? " · sponsorship"
+                              : p.kind === "content_ads"
+                              ? " · community ads"
                               : ""}
                           </TableCell>
                           <TableCell>{name(p.partnerId)}</TableCell>
                           <TableCell align="right">
-                            {money(p.sponsorshipCreditCents ?? p.shareCents)}
+                            {money(
+                              p.sponsorshipCreditCents ??
+                                p.contentAdCents ??
+                                p.shareCents
+                            )}
                           </TableCell>
                           <TableCell align="right">
                             {money(p.bonusCents)}

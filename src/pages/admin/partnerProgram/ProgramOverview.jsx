@@ -566,7 +566,7 @@ function ProgramOverview() {
             status: view.start ? "done" : "later",
             detail: view.start
               ? `The program started in ${monthLabel(view.start)}.`
-              : "Only when you're ready to start the Founding Growth Program. It starts the monthly closes (and so partner payouts), and after it founding seats can only be refilled as replacements. Do it after the steps above.",
+              : "Only when you're ready to start the Founding Growth Program. It starts the founders' pool, bonuses and minimums (partner credits and community ad earnings can be paid before it), and after it founding seats can only be refilled as replacements. Do it after the steps above.",
             action: {
               label: "Program Settings",
               to: "/partner-program/settings",

@@ -1,36 +1,32 @@
 // One partner: status and seat with the actions that apply, activity against
-// the program's minimums, profile, payouts, referral links and audit trail.
+// the program's minimums, profile, payouts and audit trail.
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
-  Box,
   Button,
   Card,
   Grid,
   Link,
-  Stack,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from "@mui/material";
 import { Pencil } from "lucide-react";
 
 import {
-  createReferralLink,
   listPartnerCommunities,
   listPartners,
-  listReferralLinks,
   partnerAudit,
+  setContentAdHold,
 } from "@/services/partnerProgramAdmin";
 import {
-  CopyButton,
+  ConfirmDialog,
   EmptyState,
   Facts,
   Loading,
@@ -69,87 +65,20 @@ const AUDIT_LABELS = {
   partner_start_founder_wind_down: "Founder wind-down started",
   partner_graduate_founder: "Founder graduated",
   partner_erase: "Erased",
+  content_ads_hold: "Community ad payouts held",
+  content_ads_release: "Community ad payouts released",
 };
 
-function ReferralLinks({ partner, links, onCreated }) {
-  const [code, setCode] = useState(partner.cpid ?? "");
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const create = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await createReferralLink({ partnerUid: partner.id, code: code.trim() });
-      onCreated();
-    } catch (e) {
-      setError(errText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Section
-      title="Referral links"
-      description="Sign-ups through these links are credited to the partner."
-    >
-      {links.length > 0 && (
-        <Table size="small" sx={{ mb: 4 }}>
-          <TableHead>
-            <TableRow>
-              <TableCell>Link</TableCell>
-              <TableCell align="right">Visits</TableCell>
-              <TableCell align="right">Sign-ups</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {links.map((l) => (
-              <TableRow key={l.code}>
-                <TableCell>
-                  <Box display="flex" alignItems="center" gap={1}>
-                    {l.url}
-                    <CopyButton value={l.url} label="link" />
-                  </Box>
-                </TableCell>
-                <TableCell align="right">
-                  {Number(l.visits ?? 0).toLocaleString()}
-                </TableCell>
-                <TableCell align="right">
-                  {Number(l.signups ?? 0).toLocaleString()}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={2}
-        alignItems="flex-start"
-      >
-        <TextField
-          size="small"
-          label="New link code"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          helperText="Letters, numbers and dashes. Usually their CP ID."
-          sx={{ minWidth: 260 }}
-        />
-        <Button
-          variant="outlined"
-          onClick={create}
-          disabled={busy || code.trim().length < 3}
-        >
-          Create link
-        </Button>
-      </Stack>
-      {error && (
-        <Alert severity="error" sx={{ mt: 2 }}>
-          {error}
-        </Alert>
-      )}
-    </Section>
-  );
-}
+// Why a partner isn't earning community ad revenue (functions/src/partnerProgram/engine/contentAds.ts).
+const AD_REASONS = {
+  below_post_minimum: "not yet at the minimum posts a week",
+  inactive: "partner is inactive",
+  not_active: "partner isn't active",
+  founder_in_program: "seated founders earn through the Founding Program",
+  removed_founder: "removed founder",
+  no_community: "no partner community linked",
+  too_few_members: "community below the member minimum",
+};
 
 function PartnerDetail() {
   const helpOpen = useHelpPanelOpen();
@@ -163,16 +92,16 @@ function PartnerDetail() {
   const [action, setAction] = useState(null);
   const [seating, setSeating] = useState(false);
   const [erasing, setErasing] = useState(false);
+  const [holding, setHolding] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [res, l, g] = await Promise.all([
+      const [res, g] = await Promise.all([
         listPartners(),
-        listReferralLinks(),
         listPartnerCommunities(),
       ]);
-      setData({ ...res, links: l.links ?? [], communities: g });
+      setData({ ...res, communities: g });
       partnerAudit(id)
         .then(setAudit)
         .catch(() => setAudit([]));
@@ -243,7 +172,6 @@ function PartnerDetail() {
   const yt = a.youtube && !a.youtube.error ? a.youtube : null;
   const min = cfg.activePartner?.minBroadcastPostsPerWeek ?? 3;
   const community = data.communities.find((g) => g.id === p.communityId)?.name;
-  const myLinks = data.links.filter((l) => l.partnerId === p.id);
   const done = (text) => {
     setNotice({ text });
     load();
@@ -297,6 +225,13 @@ function PartnerDetail() {
                   danger: ACTIONS[x].danger,
                   onClick: () => setAction(x),
                 })),
+                cfg.contentAdShare?.enabled && {
+                  label: p.contentAdShare?.hold
+                    ? "Release community ad payouts"
+                    : "Hold community ad payouts",
+                  separated: true,
+                  onClick: () => setHolding(true),
+                },
                 {
                   label: "Erase (test accounts)",
                   danger: true,
@@ -433,12 +368,6 @@ function PartnerDetail() {
             )}
           </Section>
 
-          <ReferralLinks
-            partner={p}
-            links={myLinks}
-            onCreated={() => done("Referral link created.")}
-          />
-
           <Section title="Audit trail">
             {audit === null ? (
               <Loading />
@@ -489,6 +418,25 @@ function PartnerDetail() {
                     : p.status === "invited"
                     ? `Not accepted yet · ${inviteSentText(p)}`
                     : "Not accepted yet",
+                ],
+                cfg.contentAdShare?.enabled && [
+                  "Community ad earnings",
+                  `${
+                    p.contentAdShare?.earning
+                      ? `Earning since ${p.contentAdShare.since ?? "—"}`
+                      : `Not earning${
+                          p.contentAdShare?.reason
+                            ? ` · ${
+                                AD_REASONS[p.contentAdShare.reason] ??
+                                p.contentAdShare.reason
+                              }`
+                            : ""
+                        }`
+                  }${
+                    p.contentAdShare?.hold
+                      ? ` · payouts held: ${p.contentAdShare.holdReason ?? ""}`
+                      : ""
+                  }`,
                 ],
               ]}
             />
@@ -580,6 +528,35 @@ function PartnerDetail() {
           setEditing(false);
           done("Details saved.");
         }}
+      />
+      <ConfirmDialog
+        open={holding}
+        title={
+          p.contentAdShare?.hold
+            ? "Release community ad payouts"
+            : "Hold community ad payouts"
+        }
+        body={
+          p.contentAdShare?.hold
+            ? "The held balance is paid at the next monthly close if it's over the payout minimum."
+            : "Their community ad earnings keep counting and carry over, but nothing is paid until you release the hold. Use it while checking unusual ad activity."
+        }
+        confirmLabel={p.contentAdShare?.hold ? "Release" : "Hold payouts"}
+        danger={!p.contentAdShare?.hold}
+        onConfirm={async (reason) => {
+          await setContentAdHold({
+            uid: p.id,
+            hold: !p.contentAdShare?.hold,
+            reason,
+          });
+          setHolding(false);
+          done(
+            p.contentAdShare?.hold
+              ? "Hold released."
+              : "Community ad payouts are on hold."
+          );
+        }}
+        onClose={() => setHolding(false)}
       />
       <StatusActionDialog
         partner={p}
